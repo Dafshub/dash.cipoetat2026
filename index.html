@@ -2,7 +2,8 @@
 <html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a6d2f">
 <title>Dashboard Penjualan – Digimap Ciputat Raya Street</title>
 <style>
 :root{color-scheme:light;--bg:#f5f3ef;--card:#fff;--tx:#1d2330;--mut:#6b7280;--bd:#e4e0d8;--ac:#8a6d2f;--acs:#f3ecd9;--up:#15803d;--dn:#b91c1c;--hd:#f0ebe0}
@@ -53,14 +54,51 @@ input[type=number],input[type=date],input[type=month],input[type=time]{font:inhe
 .act{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);text-decoration:none;font-weight:700}.act:hover{border-color:var(--ac);background:var(--acs)}.act small{color:var(--mut);font-weight:400}
 .xl tr.we td{background:color-mix(in srgb,var(--ac) 7%,transparent)}
 .tabs{align-items:center}
+html{-webkit-text-size-adjust:100%}
+.lg{overflow:auto}.tw{-webkit-overflow-scrolling:touch}#who{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.rs{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}.cg{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.kpis{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+@media(pointer:coarse){button,select{min-height:40px}input[type=checkbox]{width:18px;height:18px}}
+@media(max-width:1000px){
+ .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-top:max(8px,env(safe-area-inset-top))}
+ .tabs::-webkit-scrollbar{display:none}.tabs button,.tgl{flex:0 0 auto;white-space:nowrap}
+}
+@media(max-width:768px){
+ body{font-size:14px}
+ .wrap{padding-top:10px;padding-bottom:60px;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+ header{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px}
+ header h1{font-size:19px}
+ header .hb{justify-content:flex-start!important;gap:6px}
+ header .hb button{flex:1 1 auto;padding:8px 10px;font-size:13px}
+ header .hb #who{flex:1 1 100%;text-align:center}
+ .sy{text-align:left;margin:0 0 10px}
+ .card{padding:12px;margin-bottom:12px;border-radius:12px}
+ h2{font-size:15px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:10px}.kpi b{font-size:17px}
+ .row{gap:8px}
+ .row>label:not(.chip){display:flex;flex-direction:column;gap:3px;flex:1 1 140px;min-width:0;font-size:12px;color:var(--mut)}
+ .row>label:not(.chip) select,.row>label:not(.chip) input{width:100%;font-size:16px;color:var(--tx)}
+ input[type=search],input[type=text],input[type=password],select{font-size:16px}
+ input[type=search]{width:100%;max-width:100%!important}
+ table{font-size:13px}th,td{padding:7px 8px}
+ .xl th,.xl td{padding:7px 8px}
+ .xl th:first-child,.xl td:first-child{position:sticky;left:0;z-index:2}
+ .xl td:first-child{white-space:normal;max-width:118px;min-width:92px}
+ .xl th:first-child{background:var(--hd)}.xl td:first-child{background:var(--card)}.xl tr.tot td:first-child{background:var(--acs)}.xl tr.sec td:first-child{background:var(--hd)}
+ .sc th.l,.sc td.l{min-width:104px}.sc th,.sc td{min-width:40px}
+ .xl td.rz{min-width:160px}
+ .modal{align-items:flex-start;padding:10px}.modal .card{max-height:92vh}
+ .lg{align-items:flex-start;padding-top:6vh}
+ .tgl{display:none}
+}
 </style>
 </head>
 <body>
-<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 3-Des-2026 · koneksi v2</span></div></div></div>
+<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 3-Des-2026 · koneksi v3</span></div></div></div>
 <div class="wrap" id="app" hidden>
 <header>
  <h1>Dashboard Penjualan<small>Digimap Ciputat Raya Street</small></h1>
- <div class="row" style="justify-content:flex-end"><span class="chip" id="who"></span><button id="runbtn" class="pri" title="Ambil data terbaru dari Google Sheet">▶ Run</button><button id="refbtn" title="Muat ulang tampilan dashboard">🔄 Refresh</button><button id="cfgbtn" hidden title="Pengaturan koneksi Google Sheet">⚙ Koneksi</button><button id="th">🌙 Mode Gelap</button><button id="outbtn">Keluar</button></div>
+ <div class="row hb" style="justify-content:flex-end"><span class="chip" id="who"></span><button id="runbtn" class="pri" title="Ambil data terbaru dari Google Sheet">▶ Run</button><button id="refbtn" title="Muat ulang tampilan dashboard">🔄 Refresh</button><button id="cfgbtn" hidden title="Pengaturan koneksi Google Sheet">⚙ Koneksi</button><button id="th">🌙 Mode Gelap</button><button id="outbtn">Keluar</button></div>
 </header>
 <div id="sync" class="sy"></div>
 <div id="main"></div>
@@ -70,7 +108,7 @@ input[type=number],input[type=date],input[type=month],input[type=time]{font:inhe
    PENGATURAN KONEKSI (isi sekali, lalu unggah file ini ke GitHub)
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    ============================================================ */
-const CONFIG={url:''}; // contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
+const CONFIG={url:'https://script.google.com/macros/s/AKfycbxl-UdxwSVH7PLi3VDjI57Ixgo_DD-lgMZONtqOjq0nC_E9IAeeZHfmt6yqjCOvyTwaTQ/exec'}; // URL Apps Script sudah terisi, staff langsung login tanpa memasukkan URL
 
 /* ================= KONFIGURASI ATURAN ================= */
 const LOB_RULES=[ // urutan penting
@@ -230,7 +268,7 @@ function buildStock(items){
 
 /* ================= PERIODE, PENCAPAIAN, SCHEDULE ================= */
 const PT={d:'Harian',w:'Mingguan',m:'Bulanan'};
-const MET=[['amt','Amount','Rp'],['acc','Aksesoris','Rp'],['iPhone','iPhone','u'],['iPad','iPad','u'],['Mac','MacBook','u'],['Apple Watch','Apple Watch','u'],['AirPods','AirPods','u'],['vas','VAS','u']];
+const MET=[['amt','Amount','Rp'],['acc','Aksesoris','Rp'],['iPhone','iPhone','u'],['iPad','iPad','u'],['Mac','MacBook','u'],['Apple Watch','Apple Watch','u'],['AirPods','AirPods','u'],['vasv','VAS Value','Rp'],['vas','VAS Qty','u']];
 const ymk=t=>{const d=new Date(t);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')};
 function prange(t,k){if(t==='d')return[+k,+k];if(t==='w')return[+k,+k+6*DAY];const[y,m]=k.split('-').map(Number);return[Date.UTC(y,m-1,1),Date.UTC(y,m,0)]}
 function pprev(t,k){if(t==='d')return String(+k-DAY);if(t==='w')return String(+k-7*DAY);const[y,m]=k.split('-').map(Number);return ymk(Date.UTC(y,m-2,1))}
@@ -240,12 +278,13 @@ function aggST(items,a,b){
  const R={},g=(id,n)=>R[id]=R[id]||{n,m:Object.fromEntries(MET.map(x=>[x[0],0]))};
  for(const i of items){const t=pdt(i.d);if(t<a||t>b)continue;const c=classifyS(i);if(c.s==='skip')continue;
   const q=i.p>0&&i.v/i.p>=1.5?Math.round(i.v/i.p):1;
-  for(const o of[g(i.id,i.n),g('STORE','Store')]){o.m.amt+=i.v;if(c.s==='acc')o.m.acc+=i.v;else if(c.s==='vas')o.m.vas+=q;else if(c.s==='dev'&&c.k in o.m)o.m[c.k]+=q}}
+  for(const o of[g(i.id,i.n),g('STORE','Store')]){o.m.amt+=i.v;if(c.s==='acc')o.m.acc+=i.v;else if(c.s==='vas'){o.m.vas+=q;o.m.vasv+=i.v}else if(c.s==='dev'&&c.k in o.m)o.m[c.k]+=q}}
  return R}
 /* schedule */
 const SHIFT_MAP={D047:'PAGI',PAGI:'PAGI',D103:'SIANG',SIANG:'SIANG',D083:'MIDDLE',MIDDLE:'MIDDLE',D072:'MIDDLE 11','MIDDLE 11':'MIDDLE 11',MIDDLE11:'MIDDLE 11'};
 const DEFSHIFT={'PAGI':['09:00','17:00'],'MIDDLE':['12:00','20:00'],'MIDDLE 11':['11:00','19:00'],'SIANG':['14:00','22:00']};
 function shiftOf(v){if(v==null)return null;let s=String(v).trim().toUpperCase().replace(/\s+/g,' ');if(!s)return null;
+ if(s==='X')s='OFF';
  const tr=/\/\s*TR\b/.test(s);s=s.replace(/\s*\/\s*TR\b/,'').trim();const sh=SHIFT_MAP[s]||null;return{raw:String(v).trim(),shift:sh,tr,other:sh?null:s}}
 function parseSchedule(rows,month){
  const dstr=/^\d{2}-\d{2}-\d{4}$/,[my,mm]=(month||'').split('-').map(Number);let hr=-1,cols={};
@@ -316,9 +355,10 @@ async function initLogin(){
  LG('<p class="mut">⏳ Memuat daftar akun…</p>');
  try{NAMES=await api({aksi:'names'})}catch(e){LG(`<p class="wr">⚠ ${esc(e.message==='Failed to fetch'?'Tidak bisa terhubung. Periksa internet dan URL koneksi.':e.message)}</p><div class="row"><button class="pri" id="lgr">Coba Lagi</button><button id="lgc">⚙ Atur Koneksi</button></div><div class="mut" style="font-size:11px;margin-top:10px;word-break:break-all">URL yang dipakai: ${esc(BASE())}</div>`);$('#lgr').onclick=initLogin;$('#lgc').onclick=openCfg;return}
  pickRole()}
-function pickRole(){LG('<p>Masuk sebagai:</p><div class="row"><button class="pri lgbig" data-r="staff">👤 Staff</button><button class="lgbig" data-r="admin">🛡 Admin</button></div>');$$('.lgbig').forEach(b=>b.onclick=()=>pickName(b.dataset.r))}
+const apv=()=>`<div class="mut" style="font-size:11px;margin-top:10px">Apps Script: ${esc((NAMES&&NAMES.versi)||'versi lama — perlu di-deploy New version')}</div>`;
+function pickRole(){LG('<p>Masuk sebagai:</p><div class="row"><button class="pri lgbig" data-r="staff">👤 Staff</button><button class="lgbig" data-r="admin">🛡 Admin</button></div>'+apv());$$('.lgbig').forEach(b=>b.onclick=()=>pickName(b.dataset.r))}
 function pickName(r){const ns=(NAMES&&NAMES[r])||[];
- LG(`<p>Masuk sebagai <b>${r==='admin'?'Admin':'Staff'}</b></p><label class="lgl">Nama<select id="lgn">${ns.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><label class="lgl">Password<input type="password" id="lgp" autocomplete="current-password"></label><label class="chip"><input type="checkbox" id="lgm"> Ingat saya di perangkat ini</label><div id="lge" class="wr" style="min-height:18px;margin:8px 0"></div><div class="row"><button id="lgk">← Kembali</button><span class="sp"></span><button class="pri" id="lgs">Masuk</button></div>`);
+ LG(`<p>Masuk sebagai <b>${r==='admin'?'Admin':'Staff'}</b></p><label class="lgl">Nama<select id="lgn">${ns.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><label class="lgl">Password<input type="password" id="lgp" autocomplete="current-password"></label><label class="chip"><input type="checkbox" id="lgm"> Ingat saya di perangkat ini</label><div id="lge" class="wr" style="min-height:18px;margin:8px 0"></div><div class="row"><button id="lgk">← Kembali</button><span class="sp"></span><button class="pri" id="lgs">Masuk</button></div>${apv()}`);
  if(!ns.length)$('#lge').textContent='Belum ada akun '+r+' di tab "login".';
  const go=async()=>{const nama=$('#lgn').value,sandi=$('#lgp').value;if(!nama||!sandi){$('#lge').textContent='Pilih nama dan isi password.';return}
   $('#lgs').disabled=true;$('#lge').textContent='⏳ Memeriksa…';
@@ -506,7 +546,7 @@ function ringPane(){
 const wkPane=()=>wkParts(DWc).L;
 
 /* ---------- Pencapaian & Target ---------- */
-const mfmt=(m,v)=>m==='amt'||m==='acc'?sh(v):String(Math.round(v));
+const mfmt=(m,v)=>['amt','acc','vasv'].includes(m)?sh(v):String(Math.round(v));
 const stfList=()=>[...new Map(ST.items.map(i=>[i.id,i.n]))];
 function ctx(){const keys=pkeys(ST.items,pt,ws);if(!pk||(pt!=='d'&&!keys.includes(pk)))pk=keys[keys.length-1];
  const[a,b]=prange(pt,pk),pp=pprev(pt,pk),[pa,pb]=prange(pt,pp);return{keys,pp,cur:aggST(ST.items,a,b),prv:aggST(ST.items,pa,pb)}}
