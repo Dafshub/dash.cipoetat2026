@@ -54,6 +54,9 @@ input[type=number],input[type=date],input[type=month],input[type=time]{font:inhe
 .act{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);text-decoration:none;font-weight:700}.act:hover{border-color:var(--ac);background:var(--acs)}.act small{color:var(--mut);font-weight:400}
 .xl tr.we td{background:color-mix(in srgb,var(--ac) 7%,transparent)}
 .tabs{align-items:center}
+textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:7px 10px}
+.sc td.mon,.sc th.mon{border-left:2px solid var(--ac)}.sc th.wk{background:var(--hd);font-size:11px;color:var(--ac)}.sc td.ch,.sc th.ch{white-space:normal;min-width:92px}
+.xl td.rz{min-width:300px;max-width:480px;line-height:1.45}
 html{-webkit-text-size-adjust:100%}
 .lg{overflow:auto}.tw{-webkit-overflow-scrolling:touch}#who{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -86,7 +89,7 @@ html{-webkit-text-size-adjust:100%}
  .xl td:first-child{white-space:normal;max-width:118px;min-width:92px}
  .xl th:first-child{background:var(--hd)}.xl td:first-child{background:var(--card)}.xl tr.tot td:first-child{background:var(--acs)}.xl tr.sec td:first-child{background:var(--hd)}
  .sc th.l,.sc td.l{min-width:104px}.sc th,.sc td{min-width:40px}
- .xl td.rz{min-width:160px}
+ .xl td.rz{min-width:230px}
  .modal{align-items:flex-start;padding:10px}.modal .card{max-height:92vh}
  .lg{align-items:flex-start;padding-top:6vh}
  .tgl{display:none}
@@ -94,7 +97,7 @@ html{-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
-<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 3-Des-2026 · koneksi v3</span></div></div></div>
+<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 5-Des-2026 · koneksi v4</span></div></div></div>
 <div class="wrap" id="app" hidden>
 <header>
  <h1>Dashboard Penjualan<small>Digimap Ciputat Raya Street</small></h1>
@@ -191,25 +194,6 @@ function reason(D,L,wi){
  if(wk.cov!==pw.cov)x.push(`Catatan: Week ${wk.n} mencakup ${wk.cov} hari data vs ${pw.cov} hari di Week ${pw.n}, jadi hasil dipengaruhi jumlah hari.`);
  return{t,x:x.join(' '),pt:x}}
 
-function layoutCard(D,p,c,sel){
- const{W,A,M,SEC}=D,one=p<0,wp=one?null:W[p],wc=W[c],Z={q:0,v:0},g=(k,i)=>(A[k]&&A[k][i])||Z,sv=n=>(n>0?'+':'')+sh(n),nc=one?7:9;
- const cm=(a,b,key,fmt)=>{const d=b[key]-a[key],pv=pc(b[key],a[key]);if(!a[key]&&!b[key])return'<span class="tfl">–</span>';
-  const cl=pv===null||pv>0.05?'tup':pv<-0.05?'tdn':'tfl',ar=cl==='tup'?'▲':cl==='tdn'?'▼':'●';
-  return `<span class="${cl}">${ar} ${pv===null?'BARU':f1(pv).replace('-','−')}</span> <small>(${fmt(d)})</small>`};
- const tr=(cl,lab,a,b,r)=>{const on=a.q||b.q;if(!on)r=null;
-  return `<tr class="${cl}"><td>${lab}</td>${one?'':`<td class="n">${a.q}</td><td class="n">${rp(a.v)}</td>`}<td class="n">${b.q}</td><td class="n">${rp(b.v)}</td><td class="c">${one?'<span class="tfl">–</span>':cm(a,b,'q',d=>sg(d)+' unit')}</td><td class="c">${one?'<span class="tfl">–</span>':cm(a,b,'v',sv)}</td><td class="rz">${r&&r.t!=='dn'?esc(r.x):''}</td><td class="rz">${r&&r.t==='dn'?esc(r.x):''}</td></tr>`};
- const subR=(a,b)=>{if(!a.q&&!b.q)return null;if(!a.q)return{t:'up',x:`Baru terjual di Week ${wc.n}: ${b.q} unit (${sh(b.v)}).`};if(!b.q)return{t:'dn',x:`Tidak terjual di Week ${wc.n}; Week ${wp.n} terjual ${a.q} unit (${sh(a.v)}).`};return b.q===a.q&&b.v===a.v?{t:'up',x:'Tidak ada perubahan.'}:{t:b.v>=a.v?'up':'dn',x:`${sg(b.q-a.q)} unit, ${sv(b.v-a.v)}.`}};
- const catR=r=>{if(!r||!r.pt)return r;const q=r.pt.filter(z=>!z.startsWith('Catatan'));return{t:r.t,x:(q.length>1?q.slice(1):q).join(' ')}};
- const NM={'Device LOB':'DEVICE','VAS':'VAS','Aksesoris':'AKSESSORIS'};let h='';
- for(const[n,ks]of SEC){
-  h+=`<tr class="gap"><td colspan="${nc}"></td></tr>`+tr('sec',NM[n],sum(ks.map(k=>g(k,p))),sum(ks.map(k=>g(k,c))),null);
-  for(const k of ks){const a=g(k,p),b=g(k,c);h+=tr('lc',k.toUpperCase(),a,b,one?null:catR(reason(D,k,c)));
-   if(n==='Device LOB'&&M[k]){const m0=M[k][p]||{},m1=M[k][c]||{},ms=[...new Set([...Object.keys(m0),...Object.keys(m1)])].sort((x,y)=>Math.max((m1[y]||Z).v,(m0[y]||Z).v)-Math.max((m1[x]||Z).v,(m0[x]||Z).v));
-    for(const x of ms)h+=tr('sub',x.toUpperCase(),m0[x]||Z,m1[x]||Z,one?null:subR(m0[x]||Z,m1[x]||Z))}}}
- const pn=[wp,wc].filter(w=>w&&w.part).map(w=>`Week ${w.n} belum penuh (${w.cov} hari data)`).join(' dan ');
- const wh=w=>`<th colspan="2">WEEK ${w.n}<br><small>${fd(w.s)} – ${fd(w.e)}</small></th>`;
- return `<div class="card"><h2>Laporan Week to Week (Format Tabel)</h2><div class="row" style="margin-bottom:10px">${sel}</div><div class="mut" style="font-size:12px;margin-bottom:10px">Tabel bisa diblok lalu disalin (Ctrl+C) dan ditempel ke Excel.${one?' <b>Catatan:</b> data berisi 1 week, jadi kolom COMPARASION dan REASON terisi otomatis setelah ada week pembanding (unggah file week lain pada slot "Week pembanding").':(pn?` <b>Catatan:</b> ${pn}, sehingga growth/disgrowth dipengaruhi jumlah hari.`:'')}</div><div class="tw"><table class="xl"><tr><th rowspan="2" style="text-align:left">KATEGORI</th>${one?'':wh(wp)}${wh(wc)}<th colspan="2">COMPARASION</th><th colspan="2">REASON</th></tr><tr>${one?'':'<th>QTY</th><th>VALUE</th>'}<th>QTY</th><th>VALUE</th><th>Δ QTY</th><th>Δ VALUE</th><th>GROWTH</th><th>DISGROWTH</th></tr>${h}</table></div></div>`}
-
 /* ================= PER STAFF ================= */
 const VK=VAS_RULES.map(v=>v[0]),SX=/CASE|CABLE|ADAPTER|CHARGER|BAND|STRAP|LOOP|PENCIL|KEYBOARD|FOLIO|AC PLUS|GLASS|PROTECTOR|SLEEVE/;
 function extractStaff(rows){
@@ -280,9 +264,20 @@ function aggST(items,a,b){
   const q=i.p>0&&i.v/i.p>=1.5?Math.round(i.v/i.p):1;
   for(const o of[g(i.id,i.n),g('STORE','Store')]){o.m.amt+=i.v;if(c.s==='acc')o.m.acc+=i.v;else if(c.s==='vas'){o.m.vas+=q;o.m.vasv+=i.v}else if(c.s==='dev'&&c.k in o.m)o.m[c.k]+=q}}
  return R}
+/* urutan, jabatan, dan aturan aktivitas staff */
+const STAFFORD=[['Mahira Nasyita Qibty','Supervisor'],['Achmad Khadafi','Store Trainer'],['Dita Natasya','Sales Assistant'],['Refal Rafandi Siregar','Sales Assistant'],['Rizki Syawal Putra','Sales Assistant']];
+const NOACT=['Mahira Nasyita Qibty','Achmad Khadafi'];
+const DEFCH=[{name:'Dita Natasya',lobs:['iPad']},{name:'Refal Rafandi Siregar',lobs:['AirPods','MacBook']},{name:'Rizki Syawal Putra',lobs:['Apple Watch']}];
+const CHLOB=['iPhone','iPad','MacBook','Apple Watch','AirPods'];
+const fw=s=>String(s||'').trim().toLowerCase().split(/\s+/)[0]||'';
+const sameName=(a,b)=>{a=String(a||'').trim().toLowerCase();b=String(b||'').trim().toLowerCase();return !!a&&!!b&&(a===b||(fw(a).length>=3&&fw(a)===fw(b)))};
+const stfIdx=n=>STAFFORD.findIndex(x=>sameName(x[0],n));
+const ordBy=(arr,g)=>arr.map((x,i)=>[x,i]).sort((a,b)=>{const p=stfIdx(g(a[0])),q=stfIdx(g(b[0]));return(p<0?99:p)-(q<0?99:q)||a[1]-b[1]}).map(x=>x[0]);
+const dnm=n=>{const i=stfIdx(n);return i<0?n:n+' ('+STAFFORD[i][1]+')'};
 /* schedule */
 const SHIFT_MAP={D047:'PAGI',PAGI:'PAGI',D103:'SIANG',SIANG:'SIANG',D083:'MIDDLE',MIDDLE:'MIDDLE',D072:'MIDDLE 11','MIDDLE 11':'MIDDLE 11',MIDDLE11:'MIDDLE 11'};
 const DEFSHIFT={'PAGI':['09:00','17:00'],'MIDDLE':['12:00','20:00'],'MIDDLE 11':['11:00','19:00'],'SIANG':['14:00','22:00']};
+const DOWMAP={sen:1,sel:2,rab:3,kam:4,jum:5,sab:6,min:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6,sun:0};
 function shiftOf(v){if(v==null)return null;let s=String(v).trim().toUpperCase().replace(/\s+/g,' ');if(!s)return null;
  if(s==='X')s='OFF';
  const tr=/\/\s*TR\b/.test(s);s=s.replace(/\s*\/\s*TR\b/,'').trim();const sh=SHIFT_MAP[s]||null;return{raw:String(v).trim(),shift:sh,tr,other:sh?null:s}}
@@ -291,30 +286,58 @@ function parseSchedule(rows,month){
  const toTs=v=>{if(typeof v==='string'&&dstr.test(v))return pdt(v);const n=typeof v==='number'?v:(/^\d{1,2}$/.test(String(v).trim())?+v:NaN);return n>=1&&n<=31&&my?Date.UTC(my,mm-1,n):null};
  for(let i=0;i<Math.min(rows.length,20);i++){const r=rows[i]||[],c={};r.forEach((v,j)=>{const t=toTs(v);if(t!==null)c[j]=t});if(Object.keys(c).length>=7){hr=i;cols=c;break}}
  if(hr<0)return null;
+ // baris label hari (Sen, Sel, ...) di dekat baris tanggal
+ const lab=new Set(),dows={};
+ for(let i=Math.max(0,hr-2);i<=Math.min(rows.length-1,hr+2);i++){if(i===hr)continue;const r=rows[i]||[],tmp={};let n=0;
+  for(const j in cols){const v=r[j];if(typeof v==='string'&&/^[A-Za-z]+$/.test(v.trim())){const k=DOWMAP[v.trim().toLowerCase().slice(0,3)];if(k!==undefined){tmp[cols[j]]=k;n++}}}
+  if(n>=5){lab.add(i);Object.assign(dows,tmp)}}
  const first=Math.min(...Object.keys(cols).map(Number)),out=[];
- for(let i=hr+1;i<rows.length;i++){const r=rows[i]||[];let name='';
+ for(let i=hr+1;i<rows.length;i++){if(lab.has(i))continue;const r=rows[i]||[];let name='';
   for(let j=0;j<first;j++){const v=r[j];if(typeof v==='string'&&/[A-Za-z]{2,}/.test(v)&&v.length>name.length)name=v.trim()}
   if(!name)continue;const cells={};let n=0;for(const j in cols){const s=shiftOf(r[j]);if(s){cells[cols[j]]=s;n++}}if(n)out.push({name,cells})}
- return{dates:Object.values(cols).sort((a,b)=>a-b),rows:out}}
+ return{dates:Object.values(cols).sort((a,b)=>a-b),rows:out,dows}}
 const hm=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
-function planAct(sc,SH,dur){
- dur=dur||60;const X=Object.assign({},DEFSHIFT,SH||{}),cnt={},res=[],get=(n,k)=>cnt[n+'|'+k]||0,inc=(n,k)=>{cnt[n+'|'+k]=get(n,k)+1};
- for(const ts of sc.dates){const dow=new Date(ts).getUTCDay(),we=dow===0||dow===6,times=we?['13:00','18:00']:['13:00','15:00','18:00'];
-  const av=sc.rows.filter(r=>{const c=r.cells[ts];return c&&c.shift&&!c.tr}).map(r=>({n:r.name,sh:r.cells[ts].shift})),used={},os=[],to=[];
+function planAct(sc,SH,o){
+ o=o||{};const dur=o.dur||60,X=Object.assign({},DEFSHIFT,SH||{}),cnt={},res=[],dowf=o.dow||(t=>new Date(t).getUTCDay()),skip=o.skip||(()=>false),champ=o.champ||(()=>[]);
+ const get=(n,k)=>cnt[n+'|'+k]||0,inc=(n,k)=>{cnt[n+'|'+k]=get(n,k)+1};
+ for(const ts of sc.dates){const dw=dowf(ts),we=dw===0||dw===6,times=we?['13:00','18:00']:['13:00','15:00','18:00'];
+  const av=sc.rows.filter(r=>{const c=r.cells[ts];return c&&c.shift&&!c.tr&&!skip(r.name)}).map(r=>({n:r.name,sh:r.cells[ts].shift})),used={},os=[],to=[];
   for(const t of times){const cand=av.filter(a=>{const h=X[a.sh];return h&&hm(h[0])<=hm(t)&&hm(h[1])>=hm(t)+dur});
    cand.sort((a,b)=>(used[a.n]||0)-(used[b.n]||0)||get(a.n,'OS')-get(b.n,'OS')||a.n.localeCompare(b.n));
    const p=cand[0];if(p){used[p.n]=(used[p.n]||0)+1;inc(p.n,'OS')}os.push({t,pic:p?p.n:null})}
-  for(const l of['AirPods','iPad','MacBook','Apple Watch']){const cand=[...av].sort((a,b)=>(used[a.n]||0)-(used[b.n]||0)||get(a.n,'TO'+l)-get(b.n,'TO'+l)||get(a.n,'TO')-get(b.n,'TO')||a.n.localeCompare(b.n));
-   const p=cand[0];if(p){used[p.n]=(used[p.n]||0)+1;inc(p.n,'TO'+l);inc(p.n,'TO')}to.push({l,pic:p?p.n:null})}
+  for(const l of['AirPods','iPad','MacBook','Apple Watch']){const ch=champ(l);let pool=av.filter(a=>ch.some(n=>sameName(n,a.n))),isCh=pool.length>0;if(!pool.length)pool=av;
+   pool=[...pool].sort((a,b)=>(used[a.n]||0)-(used[b.n]||0)||get(a.n,'TO'+l)-get(b.n,'TO'+l)||get(a.n,'TO')-get(b.n,'TO')||a.n.localeCompare(b.n));
+   const p=pool[0];if(p){used[p.n]=(used[p.n]||0)+1;inc(p.n,'TO'+l);inc(p.n,'TO')}to.push({l,pic:p?p.n:null,ch:!!p&&isCh})}
   res.push({ts,we,os,to,off:av.length===0})}
  return res}
+/* tabel Week to Week (format laporan) */
+function layoutCard(D,p,c,sel){
+ const{W,A,M,SEC}=D,one=p<0,wp=one?null:W[p],wc=W[c],Z={q:0,v:0},g=(k,i)=>(A[k]&&A[k][i])||Z,rf=typeof RZ==='function'?RZ:null,nc=one?8:10;
+ const sd=(d,u)=>d===0?`<span class="tfl">0${u==='Rp'?'':' unit'}</span>`:`<span class="${d>0?'tup':'tdn'}">${d>0?'+':'−'}${u==='Rp'?rp(Math.abs(d)):Math.abs(d)+' unit'}</span>`;
+ const tx=x=>x===null?'BARU':(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace('.',',')+'%';
+ const gd=(a,b)=>{if(!a.q&&!b.q&&!a.v&&!b.v)return['',''];const pv=pc(b.v,a.v),pq=pc(b.q,a.q),sm=`<br><small>qty ${tx(pq)}</small>`;
+  if(pv===null||pv>0.05)return[`<span class="tup">▲ ${tx(pv)}</span>${sm}`,''];
+  if(pv<-0.05)return['',`<span class="tdn">▼ ${tx(pv)}</span>${sm}`];
+  return[`<span class="tfl">● 0,0%</span>${sm}`,'']};
+ const tr=(cl,lab,a,b,rt)=>{const on=a.q||b.q,[G,Dg]=one?['','']:gd(a,b);
+  return `<tr class="${cl}"><td>${lab}</td>${one?'':`<td class="n">${a.q}</td><td class="n">${rp(a.v)}</td>`}<td class="n">${b.q}</td><td class="n">${rp(b.v)}</td>${one?'<td class="c"><span class="tfl">–</span></td><td class="c"><span class="tfl">–</span></td>':`<td class="c">${on?sd(b.q-a.q,'u'):'<span class="tfl">–</span>'}</td><td class="c">${on?sd(b.v-a.v,'Rp'):'<span class="tfl">–</span>'}</td>`}<td class="c">${G}</td><td class="c">${Dg}</td><td class="rz">${rt?esc(rt):''}</td></tr>`};
+ const subR=(a,b)=>{if(!a.q&&!b.q)return'';if(!a.q)return`Baru terjual di Week ${wc.n}: ${b.q} unit.`;if(!b.q)return`Tidak terjual di Week ${wc.n}; Week ${wp.n} terjual ${a.q} unit.`;return b.q===a.q&&b.v===a.v?'Tidak ada perubahan.':`Qty ${a.q} → ${b.q} unit.`};
+ const NM={'Device LOB':'DEVICE','VAS':'VAS','Aksesoris':'AKSESSORIS'};let h='';
+ for(const[n,ks]of SEC){
+  h+=`<tr class="gap"><td colspan="${nc}"></td></tr>`+tr('sec',NM[n],sum(ks.map(k=>g(k,p))),sum(ks.map(k=>g(k,c))),'');
+  for(const k of ks){const a=g(k,p),b=g(k,c);h+=tr('lc',k.toUpperCase(),a,b,one||!rf?'':rf(k,n,D,c));
+   if(n==='Device LOB'&&M[k]){const m0=M[k][p]||{},m1=M[k][c]||{},ms=[...new Set([...Object.keys(m0),...Object.keys(m1)])].sort((x,y)=>Math.max((m1[y]||Z).v,(m0[y]||Z).v)-Math.max((m1[x]||Z).v,(m0[x]||Z).v));
+    for(const x of ms)h+=tr('sub',x.toUpperCase(),m0[x]||Z,m1[x]||Z,one?'':subR(m0[x]||Z,m1[x]||Z))}}}
+ const pn=[wp,wc].filter(w=>w&&w.part).map(w=>`Week ${w.n} belum penuh (${w.cov} hari data)`).join(' dan ');
+ const wh=w=>`<th colspan="2">WEEK ${w.n}<br><small>${fd(w.s)} – ${fd(w.e)}</small></th>`;
+ return `<div class="card"><h2>Laporan Week to Week (Format Tabel)</h2><div class="row" style="margin-bottom:10px">${sel}</div><div class="mut" style="font-size:12px;margin-bottom:10px">Tabel bisa diblok lalu disalin (Ctrl+C) dan ditempel ke Excel.${one?' <b>Catatan:</b> data berisi 1 week, jadi kolom perbandingan, growth/disgrowth, dan reason terisi setelah ada 2 week.':(pn?` <b>Catatan:</b> ${pn}, sehingga growth/disgrowth dipengaruhi jumlah hari.`:'')}</div><div class="tw"><table class="xl wkt"><tr><th rowspan="2" style="text-align:left">KATEGORI</th>${one?'':wh(wp)}${wh(wc)}<th colspan="2">COMPARASION</th><th rowspan="2">GROWTH</th><th rowspan="2">DISGROWTH</th><th rowspan="2">REASON</th></tr><tr>${one?'':'<th>QTY</th><th>VALUE</th>'}<th>QTY</th><th>VALUE</th><th>Δ QTY</th><th>Δ VALUE</th></tr>${h}</table></div></div>`}
 
 /* ================= TAMPILAN ================= */
 if(typeof document!=='undefined'){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let tab='ring',USER=null,CRED=null,NAMES=null,LOADED=false,LOADERR='';
-let SET={target:{},shift:{},links:null,training:{}},TGW={},TRW={},SHW={},LW=null;
-let S=null,D=null,ST=null,SK=null,WS=[null,null],SCHRAW=null,DWc=null;
+let SET={target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},TGW={},TRW={},SHW={},LW=null,CHW=null,RZW={};
+let S=null,S2=null,D=null,ST=null,SK=null,WS=[null,null],SCHRAW=null,DWc=null;
 let fm='',fq='',kf=false,open=new Set(),allOpen=false,ws=+(localStorage.getItem('dgm_ws')||6),wsel=null,q='',wmode='auto',exc=null,mtr=localStorage.getItem('dgm_staff_m')||'v',fk='',kf3=false;
 let pt='m',pk=null,pn='',hotM='all',hotL='all',hotV='model',schF='all',schN='',schMonth=null;
 try{const a=JSON.parse(localStorage.getItem('dgm_staff_exc'));if(Array.isArray(a))exc=new Set(a)}catch(e){}
@@ -370,23 +393,24 @@ async function boot(){let c=null;try{c=JSON.parse(sessionStorage.getItem('dgm_se
  if(c&&BASE()){try{await api({aksi:'login',nama:c.nama,sandi:c.sandi,peran:c.role});enter(c);return}catch(e){}}initLogin()}
 function enter(c){USER={role:c.role,name:c.nama};CRED={nama:c.nama,sandi:c.sandi};LOADED=false;LOADERR='';
  $('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=(USER.role==='admin'?'🛡 Admin · ':'👤 Staff · ')+USER.name;$('#cfgbtn').hidden=USER.role!=='admin';tab='ring';render();syncNow()}
-function logout(){try{sessionStorage.removeItem('dgm_sess');localStorage.removeItem('dgm_sess')}catch(e){}CRED=null;S=ST=SK=SCHRAW=null;WS=[null,null];setSync('');initLogin()}
+function logout(){try{sessionStorage.removeItem('dgm_sess');localStorage.removeItem('dgm_sess')}catch(e){}CRED=null;S=S2=ST=SK=SCHRAW=null;WS=[null,null];setSync('');initLogin()}
 $('#outbtn').onclick=logout;
 
 /* ---------- sync ---------- */
 async function syncNow(){
  if(!CRED)return;const rb=$('#runbtn');rb.disabled=true;setSync('⏳ Sedang sync dengan Google Sheet…');
  try{const j=await api({aksi:'data',nama:CRED.nama,sandi:CRED.sandi}),d=j.data||{},rep=[],now=Date.now();
-  SET=Object.assign({target:{},shift:{},links:null,training:{}},j.settings||{});
+  SET=Object.assign({target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},j.settings||{});CHW=null;RZW=JSON.parse(JSON.stringify(SET.reason||{}));
   TGW=JSON.parse(JSON.stringify(SET.target||{}));TRW=JSON.parse(JSON.stringify(SET.training||{}));SHW=Object.assign({},DEFSHIFT,SET.shift||{});LW=null;
   const sm=(a,k)=>a.reduce((t,i)=>t+i[k],0),ck=(g,v)=>g==null||isNaN(g)?'':(Math.abs(g-v)<1?' ✓':' ⚠ total tidak cocok');
   const mg=(tabs,ex,key,gf)=>{const items=[],seen=new Set(),ok=[];for(const t of tabs||[]){const x=ex(toRows(t.rows)),ds=new Set();for(const i of x.items)if(!seen.has(i.d)){items.push(i);ds.add(i.d)}ds.forEach(v=>seen.add(v));ok.push(t.tab+ck(gf(x.grand),sm(x.items,key)))}return{items,ok}};
   const a=mg(d.sales,extract,'v',g=>g&&g.v);S=a.items.length?{items:a.items}:null;rep.push('Penjualan '+(S?S.items.length+' baris':'kosong'));
   const b=mg(d.staff,extractStaff,'v',g=>g);ST=b.items.length?{items:b.items}:null;rep.push('Staff '+(ST?ST.items.length+' baris':'kosong'));
+  const s2=mg(d.sales2,extract,'v',g=>g&&g.v);S2=s2.items.length?{items:s2.items}:null;rep.push('Penjualan 2 '+(S2?S2.items.length+' baris':'kosong'));
   const sk=d.stock&&d.stock[0]?extractStock(toRows(d.stock[0].rows)):null;SK=sk&&sk.items.length?{items:sk.items,hd:sk.hd,grand:sk.grand}:null;rep.push('Stock '+(SK?SK.items.length+' baris'+ck(SK.grand,sm(SK.items,'q')):'kosong'));
   WS=[null,null];[['week1',0],['week2',1]].forEach(([k,i])=>{const t=d[k]&&d[k][0];if(!t)return;const x=extract(toRows(t.rows));if(!x.items.length)return;const mn=Math.min(...x.items.map(z=>pdt(z.d)));WS[i]={name:t.tab,items:x.items,grand:x.grand,no:Math.ceil(new Date(mn).getUTCDate()/7)};rep.push(t.tab)});
   SCHRAW=d.schedule&&d.schedule[0]?toRows(d.schedule[0].rows):null;rep.push('Schedule '+(SCHRAW?'✓':'kosong'));
-  const ck2=[...a.ok,...b.ok].filter(x=>/⚠/.test(x));
+  const ck2=[...a.ok,...b.ok,...s2.ok].filter(x=>/⚠/.test(x));
   LOADED=true;LOADERR='';wsel=null;render();
   const msg='✓ Sync berhasil '+new Date(now).toLocaleString('id-ID')+' • '+rep.join(' • ')+(ck2.length?' • ⚠ '+ck2.join(', '):'');setSync(msg,ck2.length?'':'ok')
  }catch(e){const m=e.message==='Failed to fetch'?'tidak bisa terhubung. Periksa internet dan URL koneksi.':e.message;
@@ -504,18 +528,18 @@ function staffPane(){
  const B=buildStaff(ST.items),S=B.S,allv=ST.items.reduce((t,i)=>t+i.v,0),ok=ST.grand!=null&&Math.abs(ST.grand-allv)<1;
  if(!exc)exc=new Set(S.filter(s=>/^9{4,}/.test(s.id)).map(s=>s.id));
  h+=`<span class="mut">Sumber: Google Sheet (tab Staff) • ${ST.items.length} baris • ${fd(B.mn)} – ${fd(B.mx)} • ${S.length} staff</span>${ST.grand!=null?(ok?'<span class="ok">✓ Total cocok dengan Grand Total file</span>':'<span class="wr">⚠ Total tidak cocok dengan Grand Total file</span>'):''}</div></div>`;
- h+=achCard();h+=`<div class="card"><h2>Pengaturan Peringkat</h2><div class="row"><label>Peringkat berdasarkan <select id="sm"><option value="v" ${mtr==='v'?'selected':''}>Amount (Rp)</option><option value="q" ${mtr==='q'?'selected':''}>Qty (unit)</option></select></label></div><div class="row" style="margin-top:10px"><span class="mut">Staff yang dihitung dalam peringkat:</span>${S.map(s=>`<label class="chip"><input type="checkbox" data-id="${s.id}" ${exc.has(s.id)?'':'checked'}> ${esc(s.n)}</label>`).join('')}</div><div class="mut" style="font-size:12px;margin-top:6px">Hilangkan centang untuk staff yang tidak perlu dibandingkan (misalnya akun toko/online). Staff yang tidak dicentang tetap tampil di tabel, tetapi tidak masuk peringkat.</div></div>`;
+ h+=achCard();h+=`<div class="card"><h2>Pengaturan Peringkat</h2><div class="row"><label>Peringkat berdasarkan <select id="sm"><option value="v" ${mtr==='v'?'selected':''}>Amount (Rp)</option><option value="q" ${mtr==='q'?'selected':''}>Qty (unit)</option></select></label></div><div class="row" style="margin-top:10px"><span class="mut">Staff yang dihitung dalam peringkat:</span>${ordBy(S,x=>x.n).map(s=>`<label class="chip"><input type="checkbox" data-id="${s.id}" ${exc.has(s.id)?'':'checked'}> ${esc(dnm(s.n))}</label>`).join('')}</div><div class="mut" style="font-size:12px;margin-top:6px">Hilangkan centang untuk staff yang tidak perlu dibandingkan (misalnya akun toko/online). Staff yang tidak dicentang tetap tampil di tabel, tetapi tidak masuk peringkat.</div></div>`;
  const line=x=>`${x.q} unit · ${rp(x.v)}`,grp=a=>a.every(x=>x.q===a[0].q&&x.v===a[0].v)?`<div><b>${a.map(x=>esc(x.s.n)).join(', ')}</b></div><div class="mut">${line(a[0])}</div>`:a.map(x=>`<div><b>${esc(x.s.n)}</b></div><div class="mut">${line(x)}</div>`).join('');
  const R=rankS(S,exc,null,mtr);
  if(!R)return h+'<div class="card mut">Tidak ada staff yang dicentang untuk peringkat.</div>';
  h+=`<div class="card"><h2>Penjualan Staff Tertinggi &amp; Terendah</h2><div class="rs"><div class="rc up"><h3>🏆 Tertinggi</h3>${grp(R.hi)}</div><div class="rc dn"><h3>⬇ Terendah</h3>${grp(R.lo)}</div></div></div>`;
  const CD=[['iPhone',['iPhone']],['iPad',['iPad']],['Mac',['Mac']],['Apple Watch',['Apple Watch']],['VAS (semua)',VK],...VK.map(k=>['VAS · '+k,[k]])];
  h+=`<div class="card"><h2>Staff Terendah per Kategori LOB</h2><div class="cg">`+CD.map(([t,ks])=>{const r=rankS(S,exc,ks,mtr);return `<div class="rc dn"><h3>${esc(t)}</h3>${grp(r.lo)}<div class="mut" style="font-size:12px;margin-top:4px">${r.mx===r.mn?'Semua staff sama':'Tertinggi: '+r.hi.map(x=>esc(x.s.n)).join(', ')+' ('+(mtr==='q'?r.hi[0].q+' unit':rp(r.hi[0].v))+')'}</div></div>`}).join('')+`</div></div>`;
- const o2=mtr==='v'?'q':'v',order=S.filter(s=>!exc.has(s.id)).sort((a,b)=>agS(b)[mtr]-agS(a)[mtr]||agS(b)[o2]-agS(a)[o2]),rows=[...order,...S.filter(s=>exc.has(s.id))];
+ const o2=mtr==='v'?'q':'v',order=S.filter(s=>!exc.has(s.id)).sort((a,b)=>agS(b)[mtr]-agS(a)[mtr]||agS(b)[o2]-agS(a)[o2]),rows=ordBy(S,x=>x.n);
  const tbl2=(Gs,rk)=>{
   const hl=Gs.map(([t,ks])=>{const r=rankS(S,exc,ks,mtr);return r&&r.mn!==r.mx?r:null});
   let t=`<div class="tw"><table class="xl"><tr>${rk?'<th rowspan="2">#</th>':''}<th rowspan="2" style="text-align:left">STAFF</th>${Gs.map(g=>`<th colspan="2">${esc(g[0].toUpperCase())}</th>`).join('')}</tr><tr>${Gs.map(()=>'<th>QTY</th><th>AMOUNT (Rp)</th>').join('')}</tr>`;
-  for(const s of rows){const ex=exc.has(s.id);t+=`<tr class="${ex?'mut':''}">${rk?`<td class="c">${ex?'–':order.indexOf(s)+1}</td>`:''}<td>${esc(s.n)}${ex?' <small>(tidak dihitung)</small>':''}</td>`+Gs.map(([_,ks],gi)=>{const a=agS(s,ks),hh=hl[gi],c=ex||!hh?'':a[mtr]===hh.mn?'lo':a[mtr]===hh.mx?'hi':'';return `<td class="n ${c}">${a.q}</td><td class="n ${c}">${fnum(a.v)}</td>`}).join('')+'</tr>'}
+  for(const s of rows){const ex=exc.has(s.id);t+=`<tr class="${ex?'mut':''}">${rk?`<td class="c">${ex?'–':order.indexOf(s)+1}</td>`:''}<td>${esc(dnm(s.n))}${ex?' <small>(tidak dihitung)</small>':''}</td>`+Gs.map(([_,ks],gi)=>{const a=agS(s,ks),hh=hl[gi],c=ex||!hh?'':a[mtr]===hh.mn?'lo':a[mtr]===hh.mx?'hi':'';return `<td class="n ${c}">${a.q}</td><td class="n ${c}">${fnum(a.v)}</td>`}).join('')+'</tr>'}
   t+=`<tr class="tot"><td ${rk?'colspan="2"':''}>TOTAL</td>`+Gs.map(([_,ks])=>{const a=S.reduce((z,s)=>{const b=agS(s,ks);return{q:z.q+b.q,v:z.v+b.v}},{q:0,v:0});return `<td class="n">${a.q}</td><td class="n">${fnum(a.v)}</td>`}).join('')+'</tr></table></div>';return t};
  const leg=`<div class="mut" style="font-size:12px;margin:0 0 8px">Warna sel: <span class="b dn">merah</span> = terendah, <span class="b up">hijau</span> = tertinggi (berdasarkan ${mtr==='q'?'qty':'amount'}, hanya staff yang dicentang).</div>`;
  h+=`<div class="card"><h2>Penjualan per Staff (Qty &amp; Amount per Kategori)</h2>${leg}${tbl2([['iPhone',['iPhone']],['iPad',['iPad']],['Mac',['Mac']],['Apple Watch',['Apple Watch']],['AirPods',['AirPods']],['VAS',VK],['Aksesoris',['Aksesoris']],['TOTAL',null]],true)}</div>`;
@@ -543,23 +567,62 @@ function ringPane(){
  h+=tbl('Device LOB',D.SEC[0][1],A,SUB)+tbl('VAS',D.SEC[1][1],A,SUB)+tbl('Aksesoris',D.SEC[2][1],A,SUB);
  h+=wkParts(DWc).h;
  return h+`<div class="card"><h2>Rincian Produk yang Terjual</h2><input type="search" id="sq" placeholder="Cari produk / kategori…" style="width:100%;max-width:360px;margin-bottom:10px" value="${esc(q)}"><div class="tw"><table><thead><tr><th>Kategori</th><th>Artikel / Produk</th><th class="n">Qty</th><th class="n">Value</th></tr></thead><tbody id="pb"></tbody></table></div></div>`}
-const wkPane=()=>wkParts(DWc).L;
+const skDate=()=>{const t=SK&&SK.hd&&SK.hd.title&&SK.hd.title.match(/(\d{2})-(\d{2})-(\d{4})/);return t?t[0]:'terakhir'};
+let STKC=null;
+const stockMap=()=>{if(STKC&&STKC.sk===SK)return STKC.m;const m={};if(SK)for(const x of buildStock(SK.items).L){if(x.s!=='dev')continue;const l=x.k==='MacBook'?'Mac':x.k,k=model(x.c+' / '+x.n);(m[l]=m[l]||{})[k]=((m[l]||{})[k]||0)+x.q}STKC={sk:SK,m};return m};
+const pkeyW=(Dx,c)=>iso(Dx.W[c-1].s)+'_'+iso(Dx.W[c].s);
+function narr(Dx,L,wi,kind){
+ const{W,A,M}=Dx,c=(A[L]||[])[wi]||{q:0,v:0},p=(A[L]||[])[wi-1]||{q:0,v:0};if(!p.q&&!c.q)return'';
+ const nm=(kind==='dev'?'LOB ':kind==='vas'?'VAS ':'aksesoris ')+L,pv=pc(c.v,p.v),pct=x=>(x>0?'+':x<0?'-':'')+Math.abs(x).toFixed(1).replace('.',',')+'%';
+ let head,dir;
+ if(!p.q){dir=1;head=`Pada week ini ${nm} mulai terjual sebanyak ${c.q} unit (${rp(c.v)}), sedangkan week sebelumnya belum ada penjualan`}
+ else if(!c.q){dir=-1;head=`Pada week ini ${nm} tidak ada penjualan (-100%), padahal week sebelumnya terjual ${p.q} unit (${rp(p.v)})`}
+ else{dir=pv>0.5?1:pv<-0.5?-1:0;head=`Pada week ini ${nm} ${dir>0?'mengalami kenaikan':dir<0?'mengalami penurunan':'relatif stabil'} sebesar ${pct(pv)} (qty ${p.q} → ${c.q} unit, value ${rp(p.v)} → ${rp(c.v)})`}
+ const m1=(M[L]||[])[wi]||{},m0=(M[L]||[])[wi-1]||{},ks=[...new Set([...Object.keys(m1),...Object.keys(m0)])];
+ const dl=ks.map(k=>{const a=m0[k]||{q:0,v:0},b=m1[k]||{q:0,v:0};return{k,q0:a.q,q1:b.q,dv:b.v-a.v}}).filter(x=>x.q0!==x.q1||x.dv);
+ const dsc=x=>x.q0===0?`baru terjual ${x.q1} unit`:x.q1===0?`tidak terjual, week lalu ${x.q0} unit`:`${x.q1>x.q0?'+':''}${x.q1-x.q0} unit`;
+ const dec=dl.filter(x=>x.dv<0).sort((a,b)=>a.dv-b.dv),inc=dl.filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv),lst=a=>a.slice(0,3).map(x=>`${x.k} (${dsc(x)})`).join(', ');
+ if(p.q&&c.q){
+  if(dir<0&&dec.length)head+=` karena penjualan melemah terutama pada ${lst(dec)}`+(inc.length?`, sementara ${lst(inc.slice(0,2))} masih menopang`:'');
+  else if(dir>0&&inc.length)head+=` didorong oleh ${lst(inc)}`+(dec.length?`, walau ${lst(dec.slice(0,2))} masih melemah`:'');
+  else if(dir===0&&(dec.length||inc.length))head+=`, dengan pergeseran antar tipe: ${lst([...inc.slice(0,2),...dec.slice(0,2)])}`}
+ else if(p.q&&!c.q&&dec.length)head+=`. Tipe yang sebelumnya terjual: ${lst(dec)}`;
+ else if(!p.q&&inc.length)head+=`. Tipe yang terjual: ${lst(inc)}`;
+ const out=[head];
+ if(p.q&&c.q){const a0=p.v/p.q,a1=c.v/c.q,pa=pc(a1,a0);if(pa!==null&&Math.abs(pa)>=5)out.push(`Harga rata-rata per unit ${pa>0?'naik':'turun'} ${Math.abs(pa).toFixed(1).replace('.',',')}% (${rp(a0)} → ${rp(a1)}), menandakan mix penjualan bergeser ke tipe yang lebih ${pa>0?'premium':'entry'}`)}
+ if(kind==='dev'&&SK){const sm=stockMap()[L]||{};
+  if(dir<0&&dec.length){const w=dec.slice(0,3).map(x=>({k:x.k,n:sm[x.k]||0})),have=w.filter(x=>x.n>0),none=w.filter(x=>x.n===0);
+   if(have.length)out.push(`Stock ${have.map(x=>`${x.k} masih tersedia ${x.n} unit`).join(', ')} (per data stock ${skDate()}) sehingga masih bisa dimaksimalkan`);
+   if(none.length)out.push(`Stock ${none.map(x=>x.k).join(', ')} sedang kosong sehingga penjualan terbatas`)}
+  else if(dir>0&&inc.length){const have=inc.slice(0,2).map(x=>({k:x.k,n:sm[x.k]||0})).filter(x=>x.n>0);if(have.length)out.push(`Stock ${have.map(x=>`${x.k} masih tersedia ${x.n} unit`).join(', ')} (per data stock ${skDate()}) untuk menopang penjualan berikutnya`)}}
+ out.push(dir<0?'Kami akan memaksimalkan stock yang tersedia dan menindaklanjuti customer yang berminat agar week berikutnya bisa lebih maksimal':dir>0?'Kami akan mempertahankan momentum ini dan menjaga ketersediaan stock agar week berikutnya tetap maksimal':'Kami akan terus memaksimalkan penjualan pada week berikutnya');
+ if(W[wi].cov!==W[wi-1].cov)out.push(`Catatan: jumlah hari data berbeda (${W[wi].cov} hari vs ${W[wi-1].cov} hari)`);
+ return out.join('. ')+'.'}
+globalThis.RZ=(k,sec,Dx,c)=>{const kind=sec==='Device LOB'?'dev':sec==='VAS'?'vas':'acc',t=narr(Dx,k,c,kind),n=String(RZW[pkeyW(Dx,c)+'|'+k]||'').trim();return t+(n?(t?' ':'')+'Catatan tim: '+n:'')};
+function wkPane(){
+ if(!S2||!DWc)return noData('Penjualan 2');
+ let h=wkParts(DWc).L;const W=DWc.W;
+ if(W.length>1&&USER.role==='admin'){const c=wsel,p=c-1,cats=[...DWc.SEC[0][1],...DWc.SEC[1][1],...DWc.SEC[2][1]].filter(k=>{const a=DWc.A[k];return a&&(a[p].q||a[c].q)});
+  h+=`<div class="card"><h2>✍️ Catatan Reason Tambahan (admin)</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Tambahkan penyebab yang tidak terbaca dari data (misalnya kendala BNPL/limit, promo, atau stock). Catatan muncul di kolom REASON pada kategori terkait untuk Week ${W[p].n} vs Week ${W[c].n}.</div><div class="tw"><table><tr><th>Kategori</th><th>Catatan tambahan</th></tr>${cats.map(k=>`<tr><td>${esc(k)}</td><td><textarea class="rzn" data-k="${esc(pkeyW(DWc,c)+'|'+k)}" rows="2" style="width:100%;min-width:260px" placeholder="Contoh: customer BNPL tidak mendapat limit/promo untuk iPhone 18 series">${esc(RZW[pkeyW(DWc,c)+'|'+k]||'')}</textarea></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px"><span class="sp"></span><span id="rzm" class="mut"></span><button class="pri" id="rzs">💾 Simpan Catatan Reason</button></div></div>`}
+ return h}
+function bindNotes(){$$('.rzn').forEach(i=>i.oninput=()=>{if(i.value.trim())RZW[i.dataset.k]=i.value;else delete RZW[i.dataset.k]});
+ const b=$('#rzs');if(b)b.onclick=async()=>{const m=$('#rzm');m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('reason',RZW);SET.reason=JSON.parse(JSON.stringify(RZW));setSync('✓ Catatan reason tersimpan.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}}}
 
 /* ---------- Pencapaian & Target ---------- */
-const mfmt=(m,v)=>['amt','acc','vasv'].includes(m)?sh(v):String(Math.round(v));
-const stfList=()=>[...new Map(ST.items.map(i=>[i.id,i.n]))];
+const mfmt=(m,v)=>['amt','acc','vasv'].includes(m)?rp(v):String(Math.round(v));
+const stfList=()=>ordBy([...new Map(ST.items.map(i=>[i.id,i.n]))],x=>x[1]);
 function ctx(){const keys=pkeys(ST.items,pt,ws);if(!pk||(pt!=='d'&&!keys.includes(pk)))pk=keys[keys.length-1];
  const[a,b]=prange(pt,pk),pp=pprev(pt,pk),[pa,pb]=prange(pt,pp);return{keys,pp,cur:aggST(ST.items,a,b),prv:aggST(ST.items,pa,pb)}}
 function achSel(c){const iso=t=>new Date(t).toISOString().slice(0,10),dn=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
  return `<div class="row" style="margin-bottom:10px"><label>Periode <select class="apt">${Object.entries(PT).map(([k,v])=>`<option value="${k}" ${k===pt?'selected':''}>${v}</option>`).join('')}</select></label>`+
  (pt==='d'?`<label>Tanggal <input type="date" class="apd" value="${iso(+pk)}"></label><span class="b fl">${dn[new Date(+pk).getUTCDay()]}</span>`:`<label>${pt==='w'?'Week':'Bulan'} <select class="apk">${c.keys.map(k=>`<option value="${k}" ${k===pk?'selected':''}>${esc(plabel(pt,k))}</option>`).join('')}</select></label>`)+
  (pt==='w'?`<label>Mulai hari <select class="wsa">${dn.map((n,i)=>`<option value="${i}" ${i===ws?'selected':''}>${n}</option>`).join('')}</select></label>`:'')+
- `<label>Nama <select class="apn"><option value="">Semua staff</option>${stfList().map(([id,n])=>`<option value="${id}" ${id===pn?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>`}
+ `<label>Nama <select class="apn"><option value="">Semua staff</option>${stfList().map(([id,n])=>`<option value="${id}" ${id===pn?'selected':''}>${esc(dnm(n))}</option>`).join('')}</select></label></div>`}
 function achTable(c){
  const rows=[['STORE','STORE'],...stfList().filter(([id])=>!pn||id===pn)],T=(SET.target||{})[pt]||{};
  let h=`<div class="tw"><table class="xl"><tr><th style="text-align:left">NAMA</th>${MET.map(m=>`<th>${m[1].toUpperCase()}</th>`).join('')}</tr>`;
- for(const[id,n]of rows){const a=(c.cur[id]||{m:{}}).m,t=T[id]||{};h+=`<tr class="${id==='STORE'?'tot':''}"><td>${esc(n)}</td>`+MET.map(([m])=>{const v=a[m]||0,g=+t[m]||0,p=g?v/g*100:null;
-  return `<td class="c">${g?`<div>${mfmt(m,v)} <small>/ ${mfmt(m,g)}</small></div><div class="pg"><i style="width:${Math.min(100,p)}%;background:${p>=100?'var(--up)':p>=70?'var(--ac)':'var(--dn)'}"></i></div><small class="${p>=100?'tup':p>=70?'':'tdn'}">${p.toFixed(0)}%</small>`:`<div>${mfmt(m,v)}</div><small class="mut">target –</small>`}</td>`}).join('')+'</tr>'}
+ for(const[id,n]of rows){const a=(c.cur[id]||{m:{}}).m,t=T[id]||{};h+=`<tr class="${id==='STORE'?'tot':''}"><td>${esc(id==='STORE'?n:dnm(n))}</td>`+MET.map(([m])=>{const v=a[m]||0,g=+t[m]||0,p=g?v/g*100:null;
+  return `<td class="c">${g?`<div>${mfmt(m,v)}</div><small class="mut">dari ${mfmt(m,g)}</small><div class="pg"><i style="width:${Math.min(100,p)}%;background:${p>=100?'var(--up)':p>=70?'var(--ac)':'var(--dn)'}"></i></div><small class="${p>=100?'tup':p>=70?'':'tdn'}">${p.toFixed(0)}%</small>`:`<div>${mfmt(m,v)}</div><small class="mut">target –</small>`}</td>`}).join('')+'</tr>'}
  return h+'</table></div><div class="mut" style="font-size:12px;margin-top:8px">Angka: aktual / target. Hijau ≥ 100%, kuning 70–99%, merah &lt; 70%. Target diatur admin pada tab Setting Target.</div>'}
 function achCard(){if(!ST)return'';const c=ctx();return `<div class="card"><h2>🎯 Target &amp; Pencapaian — ${esc(PT[pt])}: ${esc(plabel(pt,pk))}</h2>${achSel(c)}${achTable(c)}</div>`}
 function cmpTable(c){
@@ -567,7 +630,7 @@ function cmpTable(c){
  const tot=o=>{const m=(o||{m:{}}).m;return{amt:m.amt||0,dev:DV.reduce((t,k)=>t+(m[k]||0),0),vas:m.vas||0}};
  const G=[['amt','AMOUNT',v=>rp(v)],['dev','UNIT DEVICE',v=>v],['vas','UNIT VAS',v=>v]];
  let h=`<div class="tw"><table class="xl"><tr><th rowspan="2" style="text-align:left">NAMA</th>${G.map(g=>`<th colspan="3">${g[1]}</th>`).join('')}</tr><tr>${G.map(()=>'<th>SEBELUMNYA</th><th>SEKARANG</th><th>GROWTH</th>').join('')}</tr>`;
- for(const[id,n]of rows){const a=tot(c.prv[id]),b=tot(c.cur[id]);h+=`<tr class="${id==='STORE'?'tot':''}"><td>${esc(n)}</td>${G.map(([k,,f])=>`<td class="n">${f(a[k])}</td><td class="n">${f(b[k])}</td><td class="c">${bd(pc(b[k],a[k]))}</td>`).join('')}</tr>`}
+ for(const[id,n]of rows){const a=tot(c.prv[id]),b=tot(c.cur[id]);h+=`<tr class="${id==='STORE'?'tot':''}"><td>${esc(id==='STORE'?n:dnm(n))}</td>${G.map(([k,,f])=>`<td class="n">${f(a[k])}</td><td class="n">${f(b[k])}</td><td class="c">${bd(pc(b[k],a[k]))}</td>`).join('')}</tr>`}
  return h+'</table></div>'}
 function penPane(){if(!ST)return noData('Staff');const c=ctx();
  return `<div class="card"><h2>🎯 Pencapaian vs Target</h2>${achSel(c)}<div class="mut" style="margin-bottom:8px">${esc(PT[pt])}: <b>${esc(plabel(pt,pk))}</b></div>${achTable(c)}</div><div class="card"><h2>📊 Perbandingan ${esc(PT[pt])}: ${esc(plabel(pt,pk))} vs ${esc(plabel(pt,c.pp))}</h2>${cmpTable(c)}</div>`}
@@ -578,7 +641,7 @@ function bindAch(){const sv=()=>{try{localStorage.setItem('dgm_ws',ws)}catch(e){
 function tgPane(){
  if(!ST)return noData('Staff');const rows=[['STORE','STORE (target toko)'],...stfList()],cur=(TGW[pt]=TGW[pt]||{});
  let h=`<div class="card"><h2>🎯 Setting Target</h2><div class="mut" style="margin-bottom:10px">Isi angka target secara manual untuk toko dan tiap staff, lalu klik <b>Simpan Target</b>. Target tersimpan di Google Sheet dan terlihat oleh staff setelah mereka klik ▶ Run.</div><div class="row" style="margin-bottom:10px"><span>Periode target:</span>${Object.entries(PT).map(([k,v])=>`<button class="tpt ${k===pt?'pri':''}" data-k="${k}">${v}</button>`).join('')}</div><div class="tw"><table class="xl"><tr><th style="text-align:left">NAMA</th>${MET.map(m=>`<th>${m[1].toUpperCase()}<br><small>${m[2]==='Rp'?'(Rp)':'(unit)'}</small></th>`).join('')}</tr>`;
- for(const[id,n]of rows)h+=`<tr class="${id==='STORE'?'tot':''}"><td>${esc(n)}</td>`+MET.map(([m,,u])=>`<td><input type="number" min="0" class="ti" data-id="${id}" data-m="${m}" value="${(cur[id]||{})[m]==null?'':(cur[id]||{})[m]}" style="width:${u==='Rp'?130:78}px"></td>`).join('')+'</tr>';
+ for(const[id,n]of rows)h+=`<tr class="${id==='STORE'?'tot':''}"><td>${esc(id==='STORE'?n:dnm(n))}</td>`+MET.map(([m,,u])=>`<td><input type="number" min="0" class="ti" data-id="${id}" data-m="${m}" value="${(cur[id]||{})[m]==null?'':(cur[id]||{})[m]}" style="width:${u==='Rp'?130:78}px"></td>`).join('')+'</tr>';
  return h+`</table></div><div class="row" style="margin-top:12px"><button id="tsum">Jumlahkan staff → STORE</button><span class="sp"></span><span id="tgm" class="mut"></span><button class="pri" id="tsave">💾 Simpan Target</button></div></div>`}
 function bindTg(){
  $$('.tpt').forEach(b=>b.onclick=()=>{pt=b.dataset.k;pk=null;render()});
@@ -602,39 +665,60 @@ function hotPane(){
 function bindHot(){$$('.hm').forEach(e=>e.onchange=()=>{hotM=e.value;render()});$$('.hl').forEach(e=>e.onchange=()=>{hotL=e.value;render()});$$('.hv').forEach(e=>e.onchange=()=>{hotV=e.value;render()})}
 
 /* ---------- Schedule & aktivitas otomatis ---------- */
-const defMonth=()=>{const t=ST&&ST.items.length?Math.max(...ST.items.map(i=>pdt(i.d))):(S&&S.items.length?Math.max(...S.items.map(i=>pdt(i.d))):Date.now());return ymk(t)};
-const iso=t=>new Date(t).toISOString().slice(0,10),WD=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],LAB={'PAGI':'PAGI','SIANG':'SIANG','MIDDLE':'MID','MIDDLE 11':'MID 11'},SI={'PAGI':0,'SIANG':1,'MIDDLE':2,'MIDDLE 11':3};
+const MONW=['Sen','Sel','Rab','Kam','Jum','Sab','Min'],mi=d=>(d+6)%7,DNF=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const iso=t=>new Date(t).toISOString().slice(0,10),LAB={'PAGI':'PAGI','SIANG':'SIANG','MIDDLE':'MID','MIDDLE 11':'MID 11'},SI={'PAGI':0,'SIANG':1,'MIDDLE':2,'MIDDLE 11':3};
 const isMe=n=>{const a=n.toLowerCase().trim(),b=(USER&&USER.name||'').toLowerCase().trim();return !!b&&(a===b||a.startsWith(b.split(' ')[0])&&b.startsWith(a.split(' ')[0]))};
+const chOf=n=>[...new Set((SET.champion||DEFCH).filter(x=>sameName(x.name,n)).flatMap(x=>x.lobs||[]))];
 function schPane(){
  if(!SCHRAW)return noData('schedule');
- const mth=schMonth||defMonth(),sc=parseSchedule(SCHRAW,mth),adm=USER.role==='admin';
- let h=`<div class="card"><h2>🗓 Schedule Staff</h2><div class="row" style="margin-bottom:10px"><label>Bulan <input type="month" class="sm" value="${mth}"></label><label>Tampilkan <select class="sf"><option value="all" ${schF==='all'?'selected':''}>Semua tanggal</option><option value="today" ${schF==='today'?'selected':''}>Hari ini</option><option value="7" ${schF==='7'?'selected':''}>7 hari ke depan</option></select></label>`;
+ const mth=schMonth||ymk(Date.now()),sc=parseSchedule(SCHRAW,mth),adm=USER.role==='admin',J=SET.jadwal;
+ let h=`<div class="card"><h2>🗓 Schedule Staff</h2><div class="row" style="margin-bottom:10px"><label>Bulan <input type="month" class="sm" value="${mth}"></label><label>Tampilkan <select class="sf"><option value="all" ${schF==='all'?'selected':''}>Semua tanggal</option><option value="today" ${schF==='today'?'selected':''}>Hari ini</option><option value="wk" ${schF==='wk'?'selected':''}>Minggu ini (Senin–Minggu)</option><option value="7" ${schF==='7'?'selected':''}>7 hari ke depan</option></select></label>`;
  if(!sc||!sc.rows.length)return h+'</div><div class="wr">Format tab <b>schedule</b> belum terbaca. Pastikan ada baris tanggal (1–31 atau tanggal lengkap) dan kolom nama staff.</div></div>';
  h+=`<label>Nama <select class="sn"><option value="">Semua staff</option>${sc.rows.map(r=>`<option ${r.name===schN?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label></div>`;
- const now=new Date(),tdy=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),ds=sc.dates.filter(t=>schF==='all'||(schF==='today'?t===tdy:t>=tdy&&t<=tdy+6*DAY)),rws=sc.rows.filter(r=>!schN||r.name===schN);
+ const hasLab=sc.dows&&Object.keys(sc.dows).length>0,src=J&&J.d?'koreksi admin':hasLab?'label hari di sheet':'kalender';
+ const dow=ts=>{if(J&&J.d){const a=Date.parse(J.d+'T00:00:00Z');return(((+J.w+Math.round((ts-a)/DAY))%7)+7)%7}if(hasLab&&sc.dows[ts]!=null)return sc.dows[ts];return new Date(ts).getUTCDay()};
+ const all=sc.dates,wkOf={};let wi=-1,pv=null;all.forEach(ts=>{if(pv===null||mi(dow(ts))===0||ts-pv!==DAY)wi++;wkOf[ts]=wi;pv=ts});
+ const now=new Date(),tdy=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()),tw=wkOf[tdy];
+ const ds=all.filter(t=>schF==='all'||(schF==='today'?t===tdy:schF==='wk'?(tw!==undefined&&wkOf[t]===tw):(t>=tdy&&t<=tdy+6*DAY))),rws=sc.rows.filter(r=>!schN||r.name===schN);
  if(!ds.length)return h+'<div class="mut">Tidak ada tanggal pada filter ini.</div></div>';
- const note=(ts,s)=>TRW[iso(ts)+'|'+s]||'';
- h+=`<div class="tw"><table class="sc"><tr><th class="l">Nama</th>${ds.map(ts=>{const k=new Date(ts).getUTCDay();return `<th class="${k===0||k===6?'we':''} ${ts===tdy?'td':''}">${new Date(ts).getUTCDate()}<br><small>${WD[k]}</small></th>`}).join('')}</tr>`;
- for(const r of rws)h+=`<tr class="${isMe(r.name)?'me':''}"><td class="l">${esc(r.name)}${isMe(r.name)?' ⭐':''}</td>${ds.map(ts=>{const c=r.cells[ts],k=new Date(ts).getUTCDay();let x='';
+ const grp=[];ds.forEach(t=>{const l=grp[grp.length-1];if(l&&l.w===wkOf[t]){l.n++;l.e=t}else grp.push({w:wkOf[t],n:1,s:t,e:t})});
+ const mon=t=>new Date(t).toLocaleDateString('id-ID',{month:'short',timeZone:'UTC'}),dd=t=>new Date(t).getUTCDate(),note=(ts,s)=>TRW[iso(ts)+'|'+s]||'';
+ h+=`<div class="mut" style="font-size:12px;margin-bottom:6px">Minggu dihitung <b>Senin–Minggu</b> • penentuan hari: ${src}</div><div class="tw"><table class="sc"><tr><th class="l" rowspan="2">Nama</th><th class="ch" rowspan="2">LOB Champion</th>${grp.map(g=>`<th colspan="${g.n}" class="wk">${dd(g.s)}${mon(g.s)!==mon(g.e)?' '+mon(g.s):''} – ${dd(g.e)} ${mon(g.e)}</th>`).join('')}</tr><tr>${ds.map(ts=>{const d=dow(ts),we=d===0||d===6;return `<th class="${we?'we':''} ${ts===tdy?'td':''} ${mi(d)===0?'mon':''}">${dd(ts)}<br><small>${MONW[mi(d)]}</small></th>`}).join('')}</tr>`;
+ for(const r of rws)h+=`<tr class="${isMe(r.name)?'me':''}"><td class="l">${esc(r.name)}${isMe(r.name)?' ⭐':''}</td><td class="ch">${chOf(r.name).map(l=>`<span class="b fl">${l}</span>`).join(' ')}</td>${ds.map(ts=>{const c=r.cells[ts],d=dow(ts),we=d===0||d===6;let x='';
   if(c&&c.shift)x=`<span class="sh s${SI[c.shift]}${c.tr?' tr':''}" title="${esc(c.raw)} → ${c.shift}${c.tr?' + TRAINING'+(note(ts,c.shift)?': '+note(ts,c.shift):''):''}">${LAB[c.shift]}${c.tr?' 🎓':''}</span>`;else if(c)x=`<span class="mut">${esc(c.other)}</span>`;
-  return `<td class="${k===0||k===6?'we':''} ${ts===tdy?'td':''}">${x}</td>`}).join('')}</tr>`;
- h+=`</table></div><div class="mut" style="font-size:12px;margin-top:8px"><span class="sh s0">PAGI</span> D047 &nbsp;<span class="sh s1">SIANG</span> D103 &nbsp;<span class="sh s2">MID</span> D083 &nbsp;<span class="sh s3">MID 11</span> D072 &nbsp;🎓 = training (kode /TR) &nbsp;⭐ = jadwal Anda</div></div>`;
+  return `<td class="${we?'we':''} ${ts===tdy?'td':''} ${mi(d)===0?'mon':''}">${x}</td>`}).join('')}</tr>`;
+ h+=`</table></div><div class="mut" style="font-size:12px;margin-top:8px"><span class="sh s0">PAGI</span> D047 &nbsp;<span class="sh s1">SIANG</span> D103 &nbsp;<span class="sh s2">MID</span> D083 &nbsp;<span class="sh s3">MID 11</span> D072 &nbsp;🎓 = training (kode /TR) &nbsp;OFF = libur / kode x &nbsp;⭐ = jadwal Anda</div></div>`;
+ // LOB Champion
+ CHW=CHW||JSON.parse(JSON.stringify(SET.champion||DEFCH));
+ const names=[...new Set([...sc.rows.map(r=>r.name),...(ST?ST.items.map(i=>i.n):[])])];
+ h+=`<div class="card"><h2>🏅 LOB Champion</h2>`+(adm?`<datalist id="chn">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist><div class="tw"><table><tr><th>Nama</th>${CHLOB.map(l=>`<th class="c">${l}</th>`).join('')}<th></th></tr>${CHW.map((x,i)=>`<tr><td><input type="text" list="chn" class="chn" data-i="${i}" style="width:100%;min-width:200px" value="${esc(x.name)}"></td>${CHLOB.map(l=>`<td class="c"><input type="checkbox" class="chl" data-i="${i}" data-l="${l}" ${(x.lobs||[]).includes(l)?'checked':''}></td>`).join('')}<td><button class="dan chd" data-i="${i}">Hapus</button></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px"><button id="chadd">+ Tambah Champion</button><span class="sp"></span><span id="chm" class="mut"></span><button class="pri" id="chsave">💾 Simpan LOB Champion</button></div>`
+  :`<div class="tw"><table><tr><th>Nama</th><th>LOB Champion</th></tr>${(SET.champion||DEFCH).map(x=>`<tr><td>${esc(x.name)}</td><td>${(x.lobs||[]).map(l=>`<span class="b fl">${l}</span>`).join(' ')||'–'}</td></tr>`).join('')}</table></div>`)+`</div>`;
  // training
  const trs={};for(const r of sc.rows)for(const ts of ds){const c=r.cells[ts];if(c&&c.tr&&c.shift){const k=iso(ts)+'|'+c.shift;(trs[k]=trs[k]||{ts,sh:c.shift,n:[]}).n.push(r.name)}}
  const tl=Object.entries(trs).sort((a,b)=>a[1].ts-b[1].ts);
- h+=`<div class="card"><h2>🎓 Jadwal Training</h2>${tl.length?`<div class="tw"><table><tr><th>Tanggal</th><th>Shift</th><th>Peserta</th><th>Catatan training</th></tr>${tl.map(([k,o])=>`<tr><td>${new Date(o.ts).getUTCDate()} ${WD[new Date(o.ts).getUTCDay()]}</td><td><span class="sh s${SI[o.sh]}">${LAB[o.sh]}</span></td><td>${esc(o.n.join(', '))}</td><td>${adm?`<input type="text" class="trn" data-k="${k}" style="width:100%;min-width:220px" placeholder="Tulis materi / catatan training" value="${esc(TRW[k]||'')}">`:esc(TRW[k]||'–')}</td></tr>`).join('')}</table></div>${adm?'<div class="row" style="margin-top:10px"><span class="sp"></span><span id="trm" class="mut"></span><button class="pri" id="trs">💾 Simpan Catatan Training</button></div>':''}`:'<div class="mut">Tidak ada training pada filter ini.</div>'}</div>`;
- // aktivitas
- const pl=planAct({dates:ds,rows:rws.length===sc.rows.length?sc.rows:sc.rows},SHW).map(x=>x);
- const nm=p=>p?`<span class="${isMe(p)?'b up':''}">${esc(p)}</span>`:'<span class="mut">–</span>';
- h+=`<div class="card"><h2>🤖 Jadwal Aktivitas Otomatis</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Dibuat otomatis dari schedule shift. Open Studio: weekday 13:00, 15:00, 18:00 • weekend 13:00 &amp; 18:00. Try On: 1 PIC per LOB per hari. Staff yang sedang training tidak dijadwalkan, dan penugasan dirotasi agar merata.</div><div class="tw"><table class="xl"><tr><th rowspan="2">TANGGAL</th><th colspan="3">OPEN STUDIO</th><th colspan="4">TRY ON (PIC)</th></tr><tr><th>13:00</th><th>15:00</th><th>18:00</th><th>AirPods</th><th>iPad</th><th>MacBook</th><th>Apple Watch</th></tr>${pl.map(p=>{const o=Object.fromEntries(p.os.map(x=>[x.t,x.pic]));return `<tr class="${p.we?'we':''}"><td>${new Date(p.ts).getUTCDate()} ${WD[new Date(p.ts).getUTCDay()]}</td><td>${nm(o['13:00'])}</td><td>${p.we?'<span class="mut">tidak ada sesi</span>':nm(o['15:00'])}</td><td>${nm(o['18:00'])}</td>${p.to.map(x=>`<td>${nm(x.pic)}</td>`).join('')}</tr>`}).join('')}</table></div></div>`;
- if(adm)h+=`<div class="card"><h2>⏰ Pengaturan Jam Shift (untuk penjadwalan otomatis)</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Dipakai untuk menentukan siapa yang bertugas pada jam sesi. Sesuaikan dengan jam kerja sebenarnya.</div><div class="tw"><table><tr><th>Shift</th><th>Kode</th><th>Mulai</th><th>Selesai</th></tr>${Object.keys(DEFSHIFT).map(s=>`<tr><td><span class="sh s${SI[s]}">${LAB[s]}</span></td><td>${Object.entries(SHIFT_MAP).filter(([k,v])=>v===s&&/^D/.test(k)).map(x=>x[0]).join(', ')}</td><td><input type="time" class="shi" data-s="${s}" data-i="0" value="${(SHW[s]||DEFSHIFT[s])[0]}"></td><td><input type="time" class="shi" data-s="${s}" data-i="1" value="${(SHW[s]||DEFSHIFT[s])[1]}"></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px"><span class="sp"></span><span id="shm" class="mut"></span><button class="pri" id="shs">💾 Simpan Jam Shift</button></div></div>`;
+ h+=`<div class="card"><h2>🎓 Jadwal Training</h2>${tl.length?`<div class="tw"><table><tr><th>Tanggal</th><th>Shift</th><th>Peserta</th><th>Catatan training</th></tr>${tl.map(([k,o])=>`<tr><td>${dd(o.ts)} ${MONW[mi(dow(o.ts))]}</td><td><span class="sh s${SI[o.sh]}">${LAB[o.sh]}</span></td><td>${esc(o.n.join(', '))}</td><td>${adm?`<input type="text" class="trn" data-k="${k}" style="width:100%;min-width:220px" placeholder="Tulis materi / catatan training" value="${esc(TRW[k]||'')}">`:esc(TRW[k]||'–')}</td></tr>`).join('')}</table></div>${adm?'<div class="row" style="margin-top:10px"><span class="sp"></span><span id="trm" class="mut"></span><button class="pri" id="trs">💾 Simpan Catatan Training</button></div>':''}`:'<div class="mut">Tidak ada training pada filter ini.</div>'}</div>`;
+ // aktivitas otomatis
+ const chmap=l=>(SET.champion||DEFCH).filter(x=>(x.lobs||[]).includes(l)).map(x=>x.name),skip=n=>NOACT.some(x=>sameName(x,n));
+ const pl=planAct({dates:ds,rows:sc.rows},SHW,{dow,skip,champ:chmap});
+ const nm=(p,ch)=>p?`<span class="${isMe(p)?'b up':''}">${esc(p)}${ch?' 🏅':''}</span>`:'<span class="mut">–</span>';
+ h+=`<div class="card"><h2>🤖 Jadwal Aktivitas Otomatis</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Dibuat otomatis dari schedule shift. Open Studio: weekday 13:00, 15:00, 18:00 • weekend 13:00 &amp; 18:00. Try On: 1 PIC per LOB per hari, diutamakan LOB Champion (🏅) bila sedang bertugas. Staff yang sedang training tidak dijadwalkan. <b>Tidak dijadwalkan aktivitas:</b> ${esc(NOACT.join(', '))}.</div><div class="tw"><table class="xl"><tr><th rowspan="2">TANGGAL</th><th colspan="3">OPEN STUDIO</th><th colspan="4">TRY ON (PIC)</th></tr><tr><th>13:00</th><th>15:00</th><th>18:00</th><th>AirPods</th><th>iPad</th><th>MacBook</th><th>Apple Watch</th></tr>${pl.map(p=>{const o=Object.fromEntries(p.os.map(x=>[x.t,x.pic]));return `<tr class="${p.we?'we':''}"><td>${dd(p.ts)} ${MONW[mi(dow(p.ts))]}</td><td>${nm(o['13:00'])}</td><td>${p.we?'<span class="mut">tidak ada sesi</span>':nm(o['15:00'])}</td><td>${nm(o['18:00'])}</td>${p.to.map(x=>`<td>${nm(x.pic,x.ch)}</td>`).join('')}</tr>`}).join('')}</table></div></div>`;
+ if(adm){const opts=all.map(t=>`<option value="${iso(t)}" ${J&&J.d===iso(t)?'selected':''}>${dd(t)} ${mon(t)}</option>`).join('');
+  h+=`<div class="card"><h2>📅 Koreksi Hari Jadwal (admin)</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Gunakan bila hari pada jadwal berbeda dari kalender atau label di sheet. Pilih satu tanggal dan tentukan harinya; tanggal lain mengikuti berurutan. Saat ini: ${src}.</div><div class="row"><label>Tanggal <select id="jd">${opts}</select></label><label>Dihitung sebagai hari <select id="jw">${[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${J&&+J.w===d?'selected':''}>${DNF[d]}</option>`).join('')}</select></label></div><div class="row" style="margin-top:10px"><button id="jreset">Kembali otomatis</button><span class="sp"></span><span id="jm" class="mut"></span><button class="pri" id="jsave">💾 Simpan Koreksi</button></div></div>`;
+  h+=`<div class="card"><h2>⏰ Pengaturan Jam Shift (untuk penjadwalan otomatis)</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Dipakai untuk menentukan siapa yang bertugas pada jam sesi. Sesuaikan dengan jam kerja sebenarnya.</div><div class="tw"><table><tr><th>Shift</th><th>Kode</th><th>Mulai</th><th>Selesai</th></tr>${Object.keys(DEFSHIFT).map(s=>`<tr><td><span class="sh s${SI[s]}">${LAB[s]}</span></td><td>${Object.entries(SHIFT_MAP).filter(([k,v])=>v===s&&/^D/.test(k)).map(x=>x[0]).join(', ')}</td><td><input type="time" class="shi" data-s="${s}" data-i="0" value="${(SHW[s]||DEFSHIFT[s])[0]}"></td><td><input type="time" class="shi" data-s="${s}" data-i="1" value="${(SHW[s]||DEFSHIFT[s])[1]}"></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px"><span class="sp"></span><span id="shm" class="mut"></span><button class="pri" id="shs">💾 Simpan Jam Shift</button></div></div>`}
  return h}
 function bindSch(){
  $$('.sm').forEach(e=>e.onchange=()=>{schMonth=e.value||null;render()});$$('.sf').forEach(e=>e.onchange=()=>{schF=e.value;render()});$$('.sn').forEach(e=>e.onchange=()=>{schN=e.value;render()});
  $$('.trn').forEach(i=>i.oninput=()=>{if(i.value.trim())TRW[i.dataset.k]=i.value;else delete TRW[i.dataset.k]});
  const ts=$('#trs');if(ts)ts.onclick=async()=>{const m=$('#trm');m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('training',TRW);SET.training=JSON.parse(JSON.stringify(TRW));m.textContent='✓ Tersimpan';m.className='ok'}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}};
  $$('.shi').forEach(i=>i.oninput=()=>{const s=i.dataset.s;SHW[s]=SHW[s]||DEFSHIFT[s].slice();SHW[s][+i.dataset.i]=i.value});
- const ss=$('#shs');if(ss)ss.onclick=async()=>{const m=$('#shm');m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('shift',SHW);SET.shift=JSON.parse(JSON.stringify(SHW));setSync('✓ Jam shift tersimpan.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}}}
+ const ss=$('#shs');if(ss)ss.onclick=async()=>{const m=$('#shm');m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('shift',SHW);SET.shift=JSON.parse(JSON.stringify(SHW));setSync('✓ Jam shift tersimpan.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}};
+ $$('.chn').forEach(i=>i.oninput=()=>{CHW[+i.dataset.i].name=i.value});
+ $$('.chl').forEach(i=>i.onchange=()=>{const x=CHW[+i.dataset.i];x.lobs=x.lobs||[];if(i.checked){if(!x.lobs.includes(i.dataset.l))x.lobs.push(i.dataset.l)}else x.lobs=x.lobs.filter(l=>l!==i.dataset.l)});
+ $$('.chd').forEach(b=>b.onclick=()=>{CHW.splice(+b.dataset.i,1);render()});
+ const ca=$('#chadd');if(ca)ca.onclick=()=>{CHW.push({name:'',lobs:[]});render()};
+ const cs=$('#chsave');if(cs)cs.onclick=async()=>{const m=$('#chm'),L=CHW.map(x=>({name:x.name.trim(),lobs:x.lobs||[]})).filter(x=>x.name);m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('champion',L);SET.champion=L;CHW=JSON.parse(JSON.stringify(L));setSync('✓ LOB Champion tersimpan.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}};
+ const js=$('#jsave');if(js)js.onclick=async()=>{const m=$('#jm'),v={d:$('#jd').value,w:+$('#jw').value};m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('jadwal',v);SET.jadwal=v;setSync('✓ Koreksi hari jadwal tersimpan.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}};
+ const jr=$('#jreset');if(jr)jr.onclick=async()=>{const m=$('#jm');m.textContent='⏳ Menyimpan…';try{await apiSave('jadwal',null);SET.jadwal=null;setSync('✓ Penentuan hari kembali otomatis.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}}}
 
 /* ---------- Activity Store ---------- */
 const DEFLINKS=[
@@ -662,12 +746,12 @@ const TAB_DEF=[['ring','📊 Ringkasan','PENJUALAN'],['pen','📈 Pencapaian','P
 const tabsH=()=>{let g='',h='';for(const t of TAB_DEF){if(t[3]&&USER.role!=='admin')continue;if(t[2]!==g){g=t[2];h+=`<span class="tgl">${g}</span>`}h+=`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`}return `<div class="tabs">${h}</div>`};
 const bindTabs=()=>$$('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,$('.tabs').offsetTop-8)});
 const pane=t=>({ring:ringPane,pen:penPane,st:staffPane,hot:hotPane,sk:stockPane,sch:schPane,act:actPane,wk:wkPane,tg:tgPane}[t]||ringPane)();
-function bindPane(t){bindWk();const f={st:()=>{bindStaff();bindAch()},pen:bindAch,sk:bindStock,sch:bindSch,act:bindAct,hot:bindHot,tg:bindTg,ring:()=>{const e=$('#sq');if(e){e.oninput=ev=>{q=ev.target.value;prod()};prod()}}}[t];if(f)f()}
+function bindPane(t){bindWk();const f={st:()=>{bindStaff();bindAch()},pen:bindAch,sk:bindStock,sch:bindSch,act:bindAct,hot:bindHot,tg:bindTg,wk:bindNotes,ring:()=>{const e=$('#sq');if(e){e.oninput=ev=>{q=ev.target.value;prod()};prod()}}}[t];if(f)f()}
 function render(){
  if(!USER)return;const sy=scrollY,main=$('#main');
  if(['wk','tg'].includes(tab)&&USER.role!=='admin')tab='ring';
  if(!LOADED){main.innerHTML=tabsH()+(LOADERR?`<div class="card wr">⚠ Gagal memuat data: ${esc(LOADERR)}<br><button class="pri" id="rty" style="margin-top:8px">Coba Lagi</button></div>`:'<div class="card mut">⏳ Memuat data dari Google Sheet…</div>');bindTabs();const r=$('#rty');if(r)r.onclick=syncNow;return}
- D=S?build(S.items,ws):null;DWc=getDW();
+ D=S?build(S.items,ws):null;DWc=tab==='wk'?(S2?build(S2.items,ws):null):D;
  main.innerHTML=tabsH()+`<div>${pane(tab)}</div>`;bindTabs();bindPane(tab);scrollTo(0,sy)}
 
 boot();
