@@ -55,7 +55,8 @@ input[type=number],input[type=date],input[type=month],input[type=time]{font:inhe
 .xl tr.we td{background:color-mix(in srgb,var(--ac) 7%,transparent)}
 .tabs{align-items:center}
 textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:7px 10px}
-.sc td.mon,.sc th.mon{border-left:2px solid var(--ac)}.sc th.wk{background:var(--hd);font-size:11px;color:var(--ac)}.sc td.ch,.sc th.ch{white-space:normal;min-width:92px}
+.sc td.mon,.sc th.mon{border-left:2px solid var(--ac)}
+.oc{font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}.oc.m{background:color-mix(in srgb,#9333ea 18%,transparent);color:#9333ea}.oc.c{background:color-mix(in srgb,#2563eb 18%,transparent);color:#2563eb}.oc.s{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}.sc th.wk{background:var(--hd);font-size:11px;color:var(--ac)}.sc td.ch,.sc th.ch{white-space:normal;min-width:92px}
 .xl td.rz{min-width:300px;max-width:480px;line-height:1.45}
 html{-webkit-text-size-adjust:100%}
 .lg{overflow:auto}.tw{-webkit-overflow-scrolling:touch}#who{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -97,7 +98,7 @@ html{-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
-<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 5-Des-2026 · koneksi v4</span></div></div></div>
+<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 6-Des-2026 · koneksi v4</span></div></div></div>
 <div class="wrap" id="app" hidden>
 <header>
  <h1>Dashboard Penjualan<small>Digimap Ciputat Raya Street</small></h1>
@@ -281,21 +282,33 @@ const DOWMAP={sen:1,sel:2,rab:3,kam:4,jum:5,sab:6,min:0,mon:1,tue:2,wed:3,thu:4,
 function shiftOf(v){if(v==null)return null;let s=String(v).trim().toUpperCase().replace(/\s+/g,' ');if(!s)return null;
  if(s==='X')s='OFF';
  const tr=/\/\s*TR\b/.test(s);s=s.replace(/\s*\/\s*TR\b/,'').trim();const sh=SHIFT_MAP[s]||null;return{raw:String(v).trim(),shift:sh,tr,other:sh?null:s}}
+const MONTHS={januari:1,january:1,februari:2,february:2,maret:3,march:3,april:4,mei:5,may:5,juni:6,june:6,juli:7,july:7,agustus:8,august:8,september:9,oktober:10,october:10,november:11,desember:12,december:12};
 function parseSchedule(rows,month){
- const dstr=/^\d{2}-\d{2}-\d{4}$/,[my,mm]=(month||'').split('-').map(Number);let hr=-1,cols={};
- const toTs=v=>{if(typeof v==='string'&&dstr.test(v))return pdt(v);const n=typeof v==='number'?v:(/^\d{1,2}$/.test(String(v).trim())?+v:NaN);return n>=1&&n<=31&&my?Date.UTC(my,mm-1,n):null};
- for(let i=0;i<Math.min(rows.length,20);i++){const r=rows[i]||[],c={};r.forEach((v,j)=>{const t=toTs(v);if(t!==null)c[j]=t});if(Object.keys(c).length>=7){hr=i;cols=c;break}}
- if(hr<0)return null;
- // baris label hari (Sen, Sel, ...) di dekat baris tanggal
- const lab=new Set(),dows={};
- for(let i=Math.max(0,hr-2);i<=Math.min(rows.length-1,hr+2);i++){if(i===hr)continue;const r=rows[i]||[],tmp={};let n=0;
-  for(const j in cols){const v=r[j];if(typeof v==='string'&&/^[A-Za-z]+$/.test(v.trim())){const k=DOWMAP[v.trim().toLowerCase().slice(0,3)];if(k!==undefined){tmp[cols[j]]=k;n++}}}
-  if(n>=5){lab.add(i);Object.assign(dows,tmp)}}
- const first=Math.min(...Object.keys(cols).map(Number)),out=[];
- for(let i=hr+1;i<rows.length;i++){if(lab.has(i))continue;const r=rows[i]||[];let name='';
-  for(let j=0;j<first;j++){const v=r[j];if(typeof v==='string'&&/[A-Za-z]{2,}/.test(v)&&v.length>name.length)name=v.trim()}
-  if(!name)continue;const cells={};let n=0;for(const j in cols){const s=shiftOf(r[j]);if(s){cells[cols[j]]=s;n++}}if(n)out.push({name,cells})}
- return{dates:Object.values(cols).sort((a,b)=>a-b),rows:out,dows}}
+ const dstr=/^\d{2}-\d{2}-\d{4}$/,today=new Date(),ty=today.getFullYear(),tmn=today.getMonth()+1,[oy,om]=(month||'').split('-').map(Number);
+ const pickYear=m=>{let best=ty,bd=1e9;for(const y of[ty-1,ty,ty+1]){const d=Math.abs(y*12+m-(ty*12+tmn));if(d<bd){bd=d;best=y}}return best};
+ const monthOf=v=>{if(typeof v!=='string')return null;const m=/^\s*([A-Za-z]+)(?:\s+(\d{4}))?\s*$/.exec(v);const k=m&&MONTHS[m[1].toLowerCase()];return k?{m:k,y:m[2]?+m[2]:null}:null};
+ const dayOf=v=>{if(typeof v==='string'&&dstr.test(v))return{ts:pdt(v)};const n=typeof v==='number'?v:(/^\d{1,2}$/.test(String(v==null?'':v).trim())?+v:NaN);return n>=1&&n<=31?{day:n}:null};
+ const H=[];
+ for(let i=0;i<rows.length;i++){const r=rows[i]||[],c={};r.forEach((v,j)=>{const x=dayOf(v);if(x)c[j]=x});if(Object.keys(c).length>=5)H.push({i,c})}
+ if(!H.length)return null;
+ const dows={},byName=new Map(),dateSet=new Set();let firstMonth=null,lastCtx=null;
+ H.forEach((h,hi)=>{
+  // bulan: dari teks bulan di dekat header (mis. "November"), atau pilihan manual, atau bulan berjalan
+  let ctx=null;for(let i=h.i;i>=Math.max(0,h.i-2)&&!ctx;i--)for(const v of(rows[i]||[])){const x=monthOf(v);if(x){ctx=x;break}}
+  let y,m;if(om){y=oy;m=om}else if(ctx){m=ctx.m;y=ctx.y||pickYear(m)}else if(lastCtx){m=lastCtx.m;y=lastCtx.y}else{y=ty;m=tmn}
+  lastCtx={m,y};if(!firstMonth)firstMonth=y+'-'+String(m).padStart(2,'0');
+  const cols={};for(const j in h.c){const x=h.c[j];cols[j]=x.ts!==undefined?x.ts:Date.UTC(y,m-1,x.day)}
+  const end=hi+1<H.length?H[hi+1].i:rows.length,lab=new Set();
+  for(let i=Math.max(0,h.i-2);i<=Math.min(end-1,h.i+2);i++){if(i===h.i||H.some(z=>z.i===i))continue;const r=rows[i]||[],tmp={};let n=0;
+   for(const j in cols){const v=r[j];if(typeof v==='string'&&/^[A-Za-z]+$/.test(v.trim())){const k=DOWMAP[v.trim().toLowerCase().slice(0,3)];if(k!==undefined){tmp[cols[j]]=k;n++}}}
+   if(n>=5){lab.add(i);Object.assign(dows,tmp)}}
+  const first=Math.min(...Object.keys(cols).map(Number));
+  for(let i=h.i+1;i<end;i++){if(lab.has(i))continue;const r=rows[i]||[];let name='';
+   for(let j=0;j<first;j++){const v=r[j];if(typeof v==='string'&&/[A-Za-z]{2,}/.test(v)&&!monthOf(v)&&v.length>name.length)name=v.trim()}
+   if(!name)continue;const cells={};let n=0;for(const j in cols){const s=shiftOf(r[j]);if(s){cells[cols[j]]=s;n++;dateSet.add(cols[j])}}
+   if(n){const k=name.toLowerCase();const o=byName.get(k)||{name,cells:{}};Object.assign(o.cells,cells);byName.set(k,o)}}
+  Object.values(cols).forEach(t=>dateSet.add(t))});
+ return{dates:[...dateSet].sort((a,b)=>a-b),rows:[...byName.values()],dows,month:firstMonth}}
 const hm=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};
 function planAct(sc,SH,o){
  o=o||{};const dur=o.dur||60,X=Object.assign({},DEFSHIFT,SH||{}),cnt={},res=[],dowf=o.dow||(t=>new Date(t).getUTCDay()),skip=o.skip||(()=>false),champ=o.champ||(()=>[]);
@@ -315,7 +328,7 @@ function layoutCard(D,p,c,sel){
  const{W,A,M,SEC}=D,one=p<0,wp=one?null:W[p],wc=W[c],Z={q:0,v:0},g=(k,i)=>(A[k]&&A[k][i])||Z,rf=typeof RZ==='function'?RZ:null,nc=one?8:10;
  const sd=(d,u)=>d===0?`<span class="tfl">0${u==='Rp'?'':' unit'}</span>`:`<span class="${d>0?'tup':'tdn'}">${d>0?'+':'−'}${u==='Rp'?rp(Math.abs(d)):Math.abs(d)+' unit'}</span>`;
  const tx=x=>x===null?'BARU':(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace('.',',')+'%';
- const gd=(a,b)=>{if(!a.q&&!b.q&&!a.v&&!b.v)return['',''];const pv=pc(b.v,a.v),pq=pc(b.q,a.q),sm=`<br><small>qty ${tx(pq)}</small>`;
+ const gd=(a,b)=>{if(!a.q&&!b.q&&!a.v&&!b.v)return['',''];const pv=pc(b.v,a.v),pq=pc(b.q,a.q),dq=b.q-a.q,sm=`<br><small>qty ${tx(pq)} (${dq>0?'+':dq<0?'−':''}${Math.abs(dq)} unit)</small>`;
   if(pv===null||pv>0.05)return[`<span class="tup">▲ ${tx(pv)}</span>${sm}`,''];
   if(pv<-0.05)return['',`<span class="tdn">▼ ${tx(pv)}</span>${sm}`];
   return[`<span class="tfl">● 0,0%</span>${sm}`,'']};
@@ -671,7 +684,7 @@ const isMe=n=>{const a=n.toLowerCase().trim(),b=(USER&&USER.name||'').toLowerCas
 const chOf=n=>[...new Set((SET.champion||DEFCH).filter(x=>sameName(x.name,n)).flatMap(x=>x.lobs||[]))];
 function schPane(){
  if(!SCHRAW)return noData('schedule');
- const mth=schMonth||ymk(Date.now()),sc=parseSchedule(SCHRAW,mth),adm=USER.role==='admin',J=SET.jadwal;
+ const sc=parseSchedule(SCHRAW,schMonth||null),mth=schMonth||(sc&&sc.month)||ymk(Date.now()),adm=USER.role==='admin',J=SET.jadwal;
  let h=`<div class="card"><h2>🗓 Schedule Staff</h2><div class="row" style="margin-bottom:10px"><label>Bulan <input type="month" class="sm" value="${mth}"></label><label>Tampilkan <select class="sf"><option value="all" ${schF==='all'?'selected':''}>Semua tanggal</option><option value="today" ${schF==='today'?'selected':''}>Hari ini</option><option value="wk" ${schF==='wk'?'selected':''}>Minggu ini (Senin–Minggu)</option><option value="7" ${schF==='7'?'selected':''}>7 hari ke depan</option></select></label>`;
  if(!sc||!sc.rows.length)return h+'</div><div class="wr">Format tab <b>schedule</b> belum terbaca. Pastikan ada baris tanggal (1–31 atau tanggal lengkap) dan kolom nama staff.</div></div>';
  h+=`<label>Nama <select class="sn"><option value="">Semua staff</option>${sc.rows.map(r=>`<option ${r.name===schN?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label></div>`;
@@ -685,9 +698,9 @@ function schPane(){
  const mon=t=>new Date(t).toLocaleDateString('id-ID',{month:'short',timeZone:'UTC'}),dd=t=>new Date(t).getUTCDate(),note=(ts,s)=>TRW[iso(ts)+'|'+s]||'';
  h+=`<div class="mut" style="font-size:12px;margin-bottom:6px">Minggu dihitung <b>Senin–Minggu</b> • penentuan hari: ${src}</div><div class="tw"><table class="sc"><tr><th class="l" rowspan="2">Nama</th><th class="ch" rowspan="2">LOB Champion</th>${grp.map(g=>`<th colspan="${g.n}" class="wk">${dd(g.s)}${mon(g.s)!==mon(g.e)?' '+mon(g.s):''} – ${dd(g.e)} ${mon(g.e)}</th>`).join('')}</tr><tr>${ds.map(ts=>{const d=dow(ts),we=d===0||d===6;return `<th class="${we?'we':''} ${ts===tdy?'td':''} ${mi(d)===0?'mon':''}">${dd(ts)}<br><small>${MONW[mi(d)]}</small></th>`}).join('')}</tr>`;
  for(const r of rws)h+=`<tr class="${isMe(r.name)?'me':''}"><td class="l">${esc(r.name)}${isMe(r.name)?' ⭐':''}</td><td class="ch">${chOf(r.name).map(l=>`<span class="b fl">${l}</span>`).join(' ')}</td>${ds.map(ts=>{const c=r.cells[ts],d=dow(ts),we=d===0||d===6;let x='';
-  if(c&&c.shift)x=`<span class="sh s${SI[c.shift]}${c.tr?' tr':''}" title="${esc(c.raw)} → ${c.shift}${c.tr?' + TRAINING'+(note(ts,c.shift)?': '+note(ts,c.shift):''):''}">${LAB[c.shift]}${c.tr?' 🎓':''}</span>`;else if(c)x=`<span class="mut">${esc(c.other)}</span>`;
+  if(c&&c.shift)x=`<span class="sh s${SI[c.shift]}${c.tr?' tr':''}" title="${esc(c.raw)} → ${c.shift}${c.tr?' + TRAINING'+(note(ts,c.shift)?': '+note(ts,c.shift):''):''}">${LAB[c.shift]}${c.tr?' 🎓':''}</span>`;else if(c)x=`<span class="${({MEETING:'oc m',CUTI:'oc c',SAKIT:'oc s'})[c.other]||'mut'}">${esc(c.other)}</span>`;
   return `<td class="${we?'we':''} ${ts===tdy?'td':''} ${mi(d)===0?'mon':''}">${x}</td>`}).join('')}</tr>`;
- h+=`</table></div><div class="mut" style="font-size:12px;margin-top:8px"><span class="sh s0">PAGI</span> D047 &nbsp;<span class="sh s1">SIANG</span> D103 &nbsp;<span class="sh s2">MID</span> D083 &nbsp;<span class="sh s3">MID 11</span> D072 &nbsp;🎓 = training (kode /TR) &nbsp;OFF = libur / kode x &nbsp;⭐ = jadwal Anda</div></div>`;
+ h+=`</table></div><div class="mut" style="font-size:12px;margin-top:8px"><span class="sh s0">PAGI</span> D047 &nbsp;<span class="sh s1">SIANG</span> D103 &nbsp;<span class="sh s2">MID</span> D083 &nbsp;<span class="sh s3">MID 11</span> D072 &nbsp;🎓 = training (kode /TR) &nbsp;OFF = libur / kode X &nbsp;<span class="oc m">MEETING</span> <span class="oc c">CUTI</span> <span class="oc s">SAKIT</span> &nbsp;⭐ = jadwal Anda</div></div>`;
  // LOB Champion
  CHW=CHW||JSON.parse(JSON.stringify(SET.champion||DEFCH));
  const names=[...new Set([...sc.rows.map(r=>r.name),...(ST?ST.items.map(i=>i.n):[])])];
