@@ -98,7 +98,7 @@ html{-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
-<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 6-Des-2026 · koneksi v4</span></div></div></div>
+<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 7-Des-2026 · koneksi v5</span></div></div></div>
 <div class="wrap" id="app" hidden>
 <header>
  <h1>Dashboard Penjualan<small>Digimap Ciputat Raya Street</small></h1>
@@ -350,6 +350,7 @@ if(typeof document!=='undefined'){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let tab='ring',USER=null,CRED=null,NAMES=null,LOADED=false,LOADERR='';
 let SET={target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},TGW={},TRW={},SHW={},LW=null,CHW=null,RZW={};
+let SCRVER='',SHEETS=[],S2RAW=false;
 let S=null,S2=null,D=null,ST=null,SK=null,WS=[null,null],SCHRAW=null,DWc=null;
 let fm='',fq='',kf=false,open=new Set(),allOpen=false,ws=+(localStorage.getItem('dgm_ws')||6),wsel=null,q='',wmode='auto',exc=null,mtr=localStorage.getItem('dgm_staff_m')||'v',fk='',kf3=false;
 let pt='m',pk=null,pn='',hotM='all',hotL='all',hotV='model',schF='all',schN='',schMonth=null;
@@ -361,6 +362,8 @@ theme(localStorage.getItem('dgm_th')||(matchMedia('(prefers-color-scheme:dark)')
 const flip=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');$('#th').onclick=flip;$('#lth').onclick=flip;
 
 /* ---------- koneksi ---------- */
+const ovr=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('dgm_conn'))}catch(e){}return(c&&c.url)||''};
+const tailOf=u=>{const m=/\/s\/([^/]+)\//.exec(u||'');return m?m[1].slice(-6):'—'};
 const BASE=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('dgm_conn'))}catch(e){}return(c&&c.url)||CONFIG.url||''};
 const toRows=raw=>(raw||[]).map(r=>{const a=[];(r||[]).forEach((v,i)=>{if(v!==null)a[i]=v});return a});
 const setSync=(t,c)=>{const e=$('#sync');e.textContent=t;e.className='sy '+(c||'')};
@@ -391,7 +394,7 @@ async function initLogin(){
  LG('<p class="mut">⏳ Memuat daftar akun…</p>');
  try{NAMES=await api({aksi:'names'})}catch(e){LG(`<p class="wr">⚠ ${esc(e.message==='Failed to fetch'?'Tidak bisa terhubung. Periksa internet dan URL koneksi.':e.message)}</p><div class="row"><button class="pri" id="lgr">Coba Lagi</button><button id="lgc">⚙ Atur Koneksi</button></div><div class="mut" style="font-size:11px;margin-top:10px;word-break:break-all">URL yang dipakai: ${esc(BASE())}</div>`);$('#lgr').onclick=initLogin;$('#lgc').onclick=openCfg;return}
  pickRole()}
-const apv=()=>`<div class="mut" style="font-size:11px;margin-top:10px">Apps Script: ${esc((NAMES&&NAMES.versi)||'versi lama — perlu di-deploy New version')}</div>`;
+const apv=()=>`<div class="mut" style="font-size:11px;margin-top:10px">Apps Script: ${esc((NAMES&&NAMES.versi)||'versi lama — perlu di-deploy New version')}<br>Koneksi: …${esc(tailOf(BASE()))}${ovr()?' (pengaturan browser ini)':''}</div>`;
 function pickRole(){LG('<p>Masuk sebagai:</p><div class="row"><button class="pri lgbig" data-r="staff">👤 Staff</button><button class="lgbig" data-r="admin">🛡 Admin</button></div>'+apv());$$('.lgbig').forEach(b=>b.onclick=()=>pickName(b.dataset.r))}
 function pickName(r){const ns=(NAMES&&NAMES[r])||[];
  LG(`<p>Masuk sebagai <b>${r==='admin'?'Admin':'Staff'}</b></p><label class="lgl">Nama<select id="lgn">${ns.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><label class="lgl">Password<input type="password" id="lgp" autocomplete="current-password"></label><label class="chip"><input type="checkbox" id="lgm"> Ingat saya di perangkat ini</label><div id="lge" class="wr" style="min-height:18px;margin:8px 0"></div><div class="row"><button id="lgk">← Kembali</button><span class="sp"></span><button class="pri" id="lgs">Masuk</button></div>${apv()}`);
@@ -406,13 +409,13 @@ async function boot(){let c=null;try{c=JSON.parse(sessionStorage.getItem('dgm_se
  if(c&&BASE()){try{await api({aksi:'login',nama:c.nama,sandi:c.sandi,peran:c.role});enter(c);return}catch(e){}}initLogin()}
 function enter(c){USER={role:c.role,name:c.nama};CRED={nama:c.nama,sandi:c.sandi};LOADED=false;LOADERR='';
  $('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=(USER.role==='admin'?'🛡 Admin · ':'👤 Staff · ')+USER.name;$('#cfgbtn').hidden=USER.role!=='admin';tab='ring';render();syncNow()}
-function logout(){try{sessionStorage.removeItem('dgm_sess');localStorage.removeItem('dgm_sess')}catch(e){}CRED=null;S=S2=ST=SK=SCHRAW=null;WS=[null,null];setSync('');initLogin()}
+function logout(){try{sessionStorage.removeItem('dgm_sess');localStorage.removeItem('dgm_sess')}catch(e){}CRED=null;S=S2=ST=SK=SCHRAW=null;WS=[null,null];SCRVER='';SHEETS=[];S2RAW=false;setSync('');initLogin()}
 $('#outbtn').onclick=logout;
 
 /* ---------- sync ---------- */
 async function syncNow(){
  if(!CRED)return;const rb=$('#runbtn');rb.disabled=true;setSync('⏳ Sedang sync dengan Google Sheet…');
- try{const j=await api({aksi:'data',nama:CRED.nama,sandi:CRED.sandi}),d=j.data||{},rep=[],now=Date.now();
+ try{const j=await api({aksi:'data',nama:CRED.nama,sandi:CRED.sandi}),d=j.data||{},rep=[],now=Date.now();SCRVER=j.versi||'';SHEETS=j.semuaTab||j.tabDitemukan||[];S2RAW=!!(d.sales2&&d.sales2.length);
   SET=Object.assign({target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},j.settings||{});CHW=null;RZW=JSON.parse(JSON.stringify(SET.reason||{}));
   TGW=JSON.parse(JSON.stringify(SET.target||{}));TRW=JSON.parse(JSON.stringify(SET.training||{}));SHW=Object.assign({},DEFSHIFT,SET.shift||{});LW=null;
   const sm=(a,k)=>a.reduce((t,i)=>t+i[k],0),ck=(g,v)=>g==null||isNaN(g)?'':(Math.abs(g-v)<1?' ✓':' ⚠ total tidak cocok');
@@ -425,7 +428,7 @@ async function syncNow(){
   SCHRAW=d.schedule&&d.schedule[0]?toRows(d.schedule[0].rows):null;rep.push('Schedule '+(SCHRAW?'✓':'kosong'));
   const ck2=[...a.ok,...b.ok,...s2.ok].filter(x=>/⚠/.test(x));
   LOADED=true;LOADERR='';wsel=null;render();
-  const msg='✓ Sync berhasil '+new Date(now).toLocaleString('id-ID')+' • '+rep.join(' • ')+(ck2.length?' • ⚠ '+ck2.join(', '):'');setSync(msg,ck2.length?'':'ok')
+  const msg='✓ Sync berhasil '+new Date(now).toLocaleString('id-ID')+' • '+rep.join(' • ')+(ck2.length?' • ⚠ '+ck2.join(', '):'')+' • Apps Script '+(SCRVER||'VERSI LAMA ⚠ (deploy New version)');setSync(msg,(ck2.length||!SCRVER)?'':'ok')
  }catch(e){const m=e.message==='Failed to fetch'?'tidak bisa terhubung. Periksa internet dan URL koneksi.':e.message;
   if(/Login gagal/.test(m)){logout();return}
   if(!LOADED){LOADERR=m;render()}setSync('⚠ Sync gagal: '+m,'er')}
@@ -436,7 +439,7 @@ $('#cfgbtn').onclick=openCfg;
 
 function openCfg(){
  const m=document.createElement('div');m.className='modal';let c=null;try{c=JSON.parse(localStorage.getItem('dgm_conn'))}catch(e){}
- m.innerHTML=`<div class="card" style="max-width:560px;width:100%"><h2>Koneksi Google Sheet</h2><label class="lgl">URL Web App (berakhiran /exec)<input type="text" id="cu" style="width:100%" placeholder="https://script.google.com/macros/s/.../exec" value="${esc((c&&c.url)||CONFIG.url||'')}"></label><div id="cm" class="mut" style="font-size:12px;margin:8px 0">Pengaturan ini hanya tersimpan di browser ini. Agar staff otomatis terhubung, isi URL yang sama pada bagian CONFIG di file dashboard.</div><div class="row"><button class="dan" id="cd">Hapus</button><span class="sp"></span><button id="ct">Tes Koneksi</button><button id="cx">Tutup</button><button class="pri" id="cs">Simpan</button></div></div>`;
+ m.innerHTML=`<div class="card" style="max-width:560px;width:100%"><h2>Koneksi Google Sheet</h2><label class="lgl">URL Web App (berakhiran /exec)<input type="text" id="cu" style="width:100%" placeholder="https://script.google.com/macros/s/.../exec" value="${esc((c&&c.url)||CONFIG.url||'')}"></label><div id="cm" class="mut" style="font-size:12px;margin:8px 0">URL bawaan file (dipakai semua staff): …${esc(tailOf(CONFIG.url))}<br>${ovr()&&ovr()!==CONFIG.url?'<span class="wr">⚠ URL di browser ini (…'+esc(tailOf(ovr()))+') BERBEDA dari URL bawaan file. Staff tetap memakai URL bawaan file. Klik Hapus agar browser ini memakai URL yang sama dengan staff.</span>':'Pengaturan di sini hanya tersimpan di browser ini.'}</div><div class="row"><button class="dan" id="cd">Hapus</button><span class="sp"></span><button id="ct">Tes Koneksi</button><button id="cx">Tutup</button><button class="pri" id="cs">Simpan</button></div></div>`;
  document.body.appendChild(m);const g=s=>m.querySelector(s),ms=(t,k)=>{g('#cm').textContent=t;g('#cm').className=k||'mut'},ok=u=>/^https:\/\/script\.google\.com\/.+\/exec/.test(u);
  m.onclick=e=>{if(e.target===m)m.remove()};g('#cx').onclick=()=>m.remove();
  g('#ct').onclick=async()=>{const u=g('#cu').value.trim();if(!ok(u)){ms('URL harus berawalan https://script.google.com/ dan berakhiran /exec','wr');return}ms('⏳ Menguji koneksi…');
@@ -613,7 +616,8 @@ function narr(Dx,L,wi,kind){
  return out.join('. ')+'.'}
 globalThis.RZ=(k,sec,Dx,c)=>{const kind=sec==='Device LOB'?'dev':sec==='VAS'?'vas':'acc',t=narr(Dx,k,c,kind),n=String(RZW[pkeyW(Dx,c)+'|'+k]||'').trim();return t+(n?(t?' ':'')+'Catatan tim: '+n:'')};
 function wkPane(){
- if(!S2||!DWc)return noData('Penjualan 2');
+ if(!S2||!DWc){const why=!SCRVER?'Apps Script yang dipakai masih <b>versi lama</b> sehingga belum membaca tab Penjualan 2. Deploy kode terbaru: <b>Deploy → Manage deployments → ikon pensil → Version: New version → Deploy</b>, lalu klik ▶ Run.':S2RAW?'Tab <b>Penjualan 2</b> terbaca, tetapi isinya tidak dikenali sebagai laporan penjualan (0 baris). Pastikan isinya hasil Import file <i>Merchandise Sales Report</i> dengan susunan kolom yang sama seperti tab Penjualan.':'Tab <b>Penjualan 2</b> tidak ditemukan atau masih kosong. Nama tab harus <b>Penjualan 2</b>. Tab yang ada di Google Sheet Anda: '+(SHEETS.length?SHEETS.map(x=>'<b>'+esc(x)+'</b>').join(', '):'(tidak diketahui)')+'.';
+  return `<div class="card"><h2>📑 Week to Week (Format Tabel)</h2><div class="wr">${why}</div></div>`}
  let h=wkParts(DWc).L;const W=DWc.W;
  if(W.length>1&&USER.role==='admin'){const c=wsel,p=c-1,cats=[...DWc.SEC[0][1],...DWc.SEC[1][1],...DWc.SEC[2][1]].filter(k=>{const a=DWc.A[k];return a&&(a[p].q||a[c].q)});
   h+=`<div class="card"><h2>✍️ Catatan Reason Tambahan (admin)</h2><div class="mut" style="font-size:12px;margin-bottom:8px">Tambahkan penyebab yang tidak terbaca dari data (misalnya kendala BNPL/limit, promo, atau stock). Catatan muncul di kolom REASON pada kategori terkait untuk Week ${W[p].n} vs Week ${W[c].n}.</div><div class="tw"><table><tr><th>Kategori</th><th>Catatan tambahan</th></tr>${cats.map(k=>`<tr><td>${esc(k)}</td><td><textarea class="rzn" data-k="${esc(pkeyW(DWc,c)+'|'+k)}" rows="2" style="width:100%;min-width:260px" placeholder="Contoh: customer BNPL tidak mendapat limit/promo untuk iPhone 18 series">${esc(RZW[pkeyW(DWc,c)+'|'+k]||'')}</textarea></td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px"><span class="sp"></span><span id="rzm" class="mut"></span><button class="pri" id="rzs">💾 Simpan Catatan Reason</button></div></div>`}
@@ -765,7 +769,8 @@ function render(){
  if(['wk','tg'].includes(tab)&&USER.role!=='admin')tab='ring';
  if(!LOADED){main.innerHTML=tabsH()+(LOADERR?`<div class="card wr">⚠ Gagal memuat data: ${esc(LOADERR)}<br><button class="pri" id="rty" style="margin-top:8px">Coba Lagi</button></div>`:'<div class="card mut">⏳ Memuat data dari Google Sheet…</div>');bindTabs();const r=$('#rty');if(r)r.onclick=syncNow;return}
  D=S?build(S.items,ws):null;DWc=tab==='wk'?(S2?build(S2.items,ws):null):D;
- main.innerHTML=tabsH()+`<div>${pane(tab)}</div>`;bindTabs();bindPane(tab);scrollTo(0,sy)}
+ let ph;try{ph=pane(tab)}catch(e){console.error(e);ph=`<div class="card wr">⚠ Tab ini gagal ditampilkan: ${esc(e.message)}<br><span class="mut">Klik ▶ Run lalu coba lagi. Bila masih gagal, kirim tulisan error ini ke pembuat dashboard.</span></div>`}
+ main.innerHTML=tabsH()+`<div>${ph}</div>`;bindTabs();try{bindPane(tab)}catch(e){console.error(e)}scrollTo(0,sy)}
 
 boot();
 }
