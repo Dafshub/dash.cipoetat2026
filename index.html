@@ -98,7 +98,7 @@ html{-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
-<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 7-Des-2026 · koneksi v5</span></div></div></div>
+<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 8-Des-2026 · koneksi v6</span></div></div></div>
 <div class="wrap" id="app" hidden>
 <header>
  <h1>Dashboard Penjualan<small>Digimap Ciputat Raya Street</small></h1>
@@ -112,7 +112,7 @@ html{-webkit-text-size-adjust:100%}
    PENGATURAN KONEKSI (isi sekali, lalu unggah file ini ke GitHub)
    Tempel URL Web App dari Apps Script di antara tanda kutip.
    ============================================================ */
-const CONFIG={url:'https://script.google.com/macros/s/AKfycbxl-UdxwSVH7PLi3VDjI57Ixgo_DD-lgMZONtqOjq0nC_E9IAeeZHfmt6yqjCOvyTwaTQ/exec'}; // URL Apps Script sudah terisi, staff langsung login tanpa memasukkan URL
+const CONFIG={url:''}; // URL Apps Script TIDAK ditulis di sini lagi: dibaca dari config.json (diubah admin lewat tombol Koneksi)
 
 /* ================= KONFIGURASI ATURAN ================= */
 const LOB_RULES=[ // urutan penting
@@ -126,12 +126,12 @@ const LOB_KEYS=['iPhone','iPad','Mac','Apple Watch','AirPods'];
 
 /* ================= EKSTRAK & KLASIFIKASI ================= */
 function extract(rows){
- const items=[];let grand=null;
+ const items=[],miss={n:0,v:0};let grand=null;
  for(const r of rows){if(!r)continue;const a=r[0];
   if(typeof a==='string'&&a.startsWith('Grand Total')){grand={q:+r[1],v:+r[3]};continue}
   if(a==='Total For')continue;
-  if(typeof r[4]==='string'&&/^\d{2}-\d{2}-\d{4}$/.test(r[4])&&typeof r[5]==='string')items.push({b:a,g:r[2],c:r[3],d:r[4],a:r[5],q:+r[6]||0,v:+r[8]||0})}
- return{items,grand}}
+  if(typeof r[4]==='string'&&/^\d{2}-\d{2}-\d{4}$/.test(r[4])&&typeof r[5]==='string')items.push({b:a,g:r[2],c:r[3],d:r[4],a:r[5],q:+r[6]||0,v:+r[8]||0});else if(typeof r[8]==='number'&&r[8]!==0){miss.n++;miss.v+=r[8]}}
+ return{items,grand,miss}}
 function classify(i){
  const code=i.a.split(' / ')[0].toUpperCase(),D=i.a.split(' / ').slice(1).join(' / ').toUpperCase(),cat=String(i.c||'').toUpperCase();
  if(i.g==='SUPPORTING')return{s:'skip'};
@@ -362,9 +362,27 @@ theme(localStorage.getItem('dgm_th')||(matchMedia('(prefers-color-scheme:dark)')
 const flip=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');$('#th').onclick=flip;$('#lth').onclick=flip;
 
 /* ---------- koneksi ---------- */
-const ovr=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('dgm_conn'))}catch(e){}return(c&&c.url)||''};
+let CURL='',CSRC='',CFGURL='';
 const tailOf=u=>{const m=/\/s\/([^/]+)\//.exec(u||'');return m?m[1].slice(-6):'—'};
-const BASE=()=>{let c=null;try{c=JSON.parse(localStorage.getItem('dgm_conn'))}catch(e){}return(c&&c.url)||CONFIG.url||''};
+const URLOK=u=>/^https:\/\/script\.google\.com\/.+\/exec$/.test(u||'');
+const BASE=()=>CURL;
+async function loadConfig(){
+ try{localStorage.removeItem('dgm_conn')}catch(e){}
+ let pend=null;try{pend=JSON.parse(localStorage.getItem('dgm_pending'))}catch(e){}
+ try{const r=await fetch('config.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&URLOK(j.url))CFGURL=j.url}}catch(e){}
+ if(pend&&URLOK(pend.url)&&Date.now()-pend.ts<20*60*1000&&pend.url!==CFGURL){CURL=pend.url;CSRC='baru diterapkan, menunggu GitHub';return}
+ if(CFGURL){CURL=CFGURL;CSRC='config.json';try{localStorage.setItem('dgm_url_cache',CFGURL)}catch(e){}return}
+ let c='';try{c=localStorage.getItem('dgm_url_cache')||''}catch(e){}
+ if(URLOK(c)){CURL=c;CSRC='cadangan terakhir (config.json tidak terbaca)';return}
+ CURL=URLOK(CONFIG.url)?CONFIG.url:'';CSRC=CURL?'bawaan file':''}
+const ghRepoFrom=(h,p)=>{const m=/^([^.]+)\.github\.io$/i.exec(h||'');if(!m)return null;const s=(p||'').split('/').filter(Boolean)[0];return{owner:m[1],repo:(s&&!/\.html?$/i.test(s))?s:m[1]+'.github.io'}};
+async function ghPut(url,token){const r=ghRepoFrom(location.hostname,location.pathname);if(!r)throw new Error('Halaman ini tidak berada di GitHub Pages (alamat *.github.io).');
+ const api=`https://api.github.com/repos/${r.owner}/${r.repo}/contents/config.json`,h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
+ let sha;const g=await fetch(api,{headers:h});if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error(g.status===401||g.status===403?'Token GitHub ditolak. Periksa izin "Contents: Read and write", repository yang dipilih, dan masa berlaku token.':'GitHub membalas status '+g.status+' saat membaca config.json.');
+ const content=btoa(unescape(encodeURIComponent(JSON.stringify({url,updated:new Date().toISOString()},null,2)+'\n')));
+ const p=await fetch(api,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify(Object.assign({message:'Update URL Apps Script dashboard',content},sha?{sha}:{}))});
+ if(!p.ok)throw new Error(p.status===401||p.status===403||p.status===404?'Token GitHub tidak punya izin menulis ke repository ini ('+p.status+'). Periksa izin "Contents: Read and write".':'GitHub membalas status '+p.status+' saat menyimpan.')}
+const dlConfig=url=>{const b=new Blob([JSON.stringify({url,updated:new Date().toISOString()},null,2)+'\n'],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='config.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 const toRows=raw=>(raw||[]).map(r=>{const a=[];(r||[]).forEach((v,i)=>{if(v!==null)a[i]=v});return a});
 const setSync=(t,c)=>{const e=$('#sync');e.textContent=t;e.className='sy '+(c||'')};
 let CBN=0;
@@ -390,11 +408,11 @@ async function apiSave(key,value){const u=BASE(),body=JSON.stringify({aksi:'simp
 const LG=h=>{$('#lgb').innerHTML=h};
 async function initLogin(){
  USER=null;LOADED=false;$('#app').hidden=true;$('#login').hidden=false;
- if(!BASE()){LG('<p class="wr">Koneksi Google Sheet belum diatur.</p><div class="row"><button class="pri" id="lgc">⚙ Atur Koneksi</button></div>');$('#lgc').onclick=openCfg;return}
+ if(!BASE()){LG('<p class="wr">Koneksi Google Sheet belum diatur (config.json tidak ditemukan).</p><p class="mut" style="font-size:12px">Admin: klik ⚙ Atur Koneksi, tempel URL Web App, lalu Terapkan ke Semua Staff.</p><div class="row"><button class="pri" id="lgc">⚙ Atur Koneksi</button></div>');$('#lgc').onclick=openCfg;return}
  LG('<p class="mut">⏳ Memuat daftar akun…</p>');
  try{NAMES=await api({aksi:'names'})}catch(e){LG(`<p class="wr">⚠ ${esc(e.message==='Failed to fetch'?'Tidak bisa terhubung. Periksa internet dan URL koneksi.':e.message)}</p><div class="row"><button class="pri" id="lgr">Coba Lagi</button><button id="lgc">⚙ Atur Koneksi</button></div><div class="mut" style="font-size:11px;margin-top:10px;word-break:break-all">URL yang dipakai: ${esc(BASE())}</div>`);$('#lgr').onclick=initLogin;$('#lgc').onclick=openCfg;return}
  pickRole()}
-const apv=()=>`<div class="mut" style="font-size:11px;margin-top:10px">Apps Script: ${esc((NAMES&&NAMES.versi)||'versi lama — perlu di-deploy New version')}<br>Koneksi: …${esc(tailOf(BASE()))}${ovr()?' (pengaturan browser ini)':''}</div>`;
+const apv=()=>`<div class="mut" style="font-size:11px;margin-top:10px">Apps Script: ${esc((NAMES&&NAMES.versi)||'versi lama — perlu di-deploy New version')}<br>Koneksi: …${esc(tailOf(BASE()))} (${esc(CSRC||'belum ada')})</div>`;
 function pickRole(){LG('<p>Masuk sebagai:</p><div class="row"><button class="pri lgbig" data-r="staff">👤 Staff</button><button class="lgbig" data-r="admin">🛡 Admin</button></div>'+apv());$$('.lgbig').forEach(b=>b.onclick=()=>pickName(b.dataset.r))}
 function pickName(r){const ns=(NAMES&&NAMES[r])||[];
  LG(`<p>Masuk sebagai <b>${r==='admin'?'Admin':'Staff'}</b></p><label class="lgl">Nama<select id="lgn">${ns.map(n=>`<option>${esc(n)}</option>`).join('')}</select></label><label class="lgl">Password<input type="password" id="lgp" autocomplete="current-password"></label><label class="chip"><input type="checkbox" id="lgm"> Ingat saya di perangkat ini</label><div id="lge" class="wr" style="min-height:18px;margin:8px 0"></div><div class="row"><button id="lgk">← Kembali</button><span class="sp"></span><button class="pri" id="lgs">Masuk</button></div>${apv()}`);
@@ -418,12 +436,12 @@ async function syncNow(){
  try{const j=await api({aksi:'data',nama:CRED.nama,sandi:CRED.sandi}),d=j.data||{},rep=[],now=Date.now();SCRVER=j.versi||'';SHEETS=j.semuaTab||j.tabDitemukan||[];S2RAW=!!(d.sales2&&d.sales2.length);
   SET=Object.assign({target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},j.settings||{});CHW=null;RZW=JSON.parse(JSON.stringify(SET.reason||{}));
   TGW=JSON.parse(JSON.stringify(SET.target||{}));TRW=JSON.parse(JSON.stringify(SET.training||{}));SHW=Object.assign({},DEFSHIFT,SET.shift||{});LW=null;
-  const sm=(a,k)=>a.reduce((t,i)=>t+i[k],0),ck=(g,v)=>g==null||isNaN(g)?'':(Math.abs(g-v)<1?' ✓':' ⚠ total tidak cocok');
-  const mg=(tabs,ex,key,gf)=>{const items=[],seen=new Set(),ok=[];for(const t of tabs||[]){const x=ex(toRows(t.rows)),ds=new Set();for(const i of x.items)if(!seen.has(i.d)){items.push(i);ds.add(i.d)}ds.forEach(v=>seen.add(v));ok.push(t.tab+ck(gf(x.grand),sm(x.items,key)))}return{items,ok}};
+  const sm=(a,k)=>a.reduce((t,i)=>t+i[k],0),ck=(g,v,info,fmt)=>{fmt=fmt||rp;if(g==null||isNaN(g))return'';if(Math.abs(g-v)<1)return' ✓';const d=` (total di file ${fmt(g)}, terbaca ${fmt(v)}, selisih ${fmt(Math.abs(g-v))})`;return info?' ℹ'+d+' — wajar bila baris sudah difilter':' ⚠ total tidak cocok'+d+' — wajar bila ada baris yang dihapus/difilter di tab ini'};
+  const mg=(tabs,ex,key,gf,info)=>{const items=[],seen=new Set(),ok=[];for(const t of tabs||[]){const x=ex(toRows(t.rows)),ds=new Set();for(const i of x.items)if(!seen.has(i.d)){items.push(i);ds.add(i.d)}ds.forEach(v=>seen.add(v));ok.push(t.tab+ck(gf(x.grand),sm(x.items,key),info)+(x.miss&&x.miss.n?` (${x.miss.n} baris bernilai tidak terbaca)`:''))}return{items,ok}};
   const a=mg(d.sales,extract,'v',g=>g&&g.v);S=a.items.length?{items:a.items}:null;rep.push('Penjualan '+(S?S.items.length+' baris':'kosong'));
   const b=mg(d.staff,extractStaff,'v',g=>g);ST=b.items.length?{items:b.items}:null;rep.push('Staff '+(ST?ST.items.length+' baris':'kosong'));
-  const s2=mg(d.sales2,extract,'v',g=>g&&g.v);S2=s2.items.length?{items:s2.items}:null;rep.push('Penjualan 2 '+(S2?S2.items.length+' baris':'kosong'));
-  const sk=d.stock&&d.stock[0]?extractStock(toRows(d.stock[0].rows)):null;SK=sk&&sk.items.length?{items:sk.items,hd:sk.hd,grand:sk.grand}:null;rep.push('Stock '+(SK?SK.items.length+' baris'+ck(SK.grand,sm(SK.items,'q')):'kosong'));
+  const s2=mg(d.sales2,extract,'v',g=>g&&g.v,true);S2=s2.items.length?{items:s2.items}:null;rep.push('Penjualan 2 '+(S2?S2.items.length+' baris':'kosong'));
+  const sk=d.stock&&d.stock[0]?extractStock(toRows(d.stock[0].rows)):null;SK=sk&&sk.items.length?{items:sk.items,hd:sk.hd,grand:sk.grand}:null;rep.push('Stock '+(SK?SK.items.length+' baris'+ck(SK.grand,sm(SK.items,'q'),false,n=>n+' unit'):'kosong'));
   WS=[null,null];[['week1',0],['week2',1]].forEach(([k,i])=>{const t=d[k]&&d[k][0];if(!t)return;const x=extract(toRows(t.rows));if(!x.items.length)return;const mn=Math.min(...x.items.map(z=>pdt(z.d)));WS[i]={name:t.tab,items:x.items,grand:x.grand,no:Math.ceil(new Date(mn).getUTCDate()/7)};rep.push(t.tab)});
   SCHRAW=d.schedule&&d.schedule[0]?toRows(d.schedule[0].rows):null;rep.push('Schedule '+(SCHRAW?'✓':'kosong'));
   const ck2=[...a.ok,...b.ok,...s2.ok].filter(x=>/⚠/.test(x));
@@ -438,14 +456,28 @@ $('#refbtn').onclick=()=>{fm='';fq='';fk='';q='';open.clear();allOpen=false;wsel
 $('#cfgbtn').onclick=openCfg;
 
 function openCfg(){
- const m=document.createElement('div');m.className='modal';let c=null;try{c=JSON.parse(localStorage.getItem('dgm_conn'))}catch(e){}
- m.innerHTML=`<div class="card" style="max-width:560px;width:100%"><h2>Koneksi Google Sheet</h2><label class="lgl">URL Web App (berakhiran /exec)<input type="text" id="cu" style="width:100%" placeholder="https://script.google.com/macros/s/.../exec" value="${esc((c&&c.url)||CONFIG.url||'')}"></label><div id="cm" class="mut" style="font-size:12px;margin:8px 0">URL bawaan file (dipakai semua staff): …${esc(tailOf(CONFIG.url))}<br>${ovr()&&ovr()!==CONFIG.url?'<span class="wr">⚠ URL di browser ini (…'+esc(tailOf(ovr()))+') BERBEDA dari URL bawaan file. Staff tetap memakai URL bawaan file. Klik Hapus agar browser ini memakai URL yang sama dengan staff.</span>':'Pengaturan di sini hanya tersimpan di browser ini.'}</div><div class="row"><button class="dan" id="cd">Hapus</button><span class="sp"></span><button id="ct">Tes Koneksi</button><button id="cx">Tutup</button><button class="pri" id="cs">Simpan</button></div></div>`;
- document.body.appendChild(m);const g=s=>m.querySelector(s),ms=(t,k)=>{g('#cm').textContent=t;g('#cm').className=k||'mut'},ok=u=>/^https:\/\/script\.google\.com\/.+\/exec/.test(u);
+ const m=document.createElement('div');m.className='modal';const tok=()=>{try{return localStorage.getItem('dgm_gh')||''}catch(e){return''}};
+ m.innerHTML=`<div class="card" style="max-width:600px;width:100%"><h2>Koneksi Google Sheet</h2>
+ <label class="lgl">URL Web App (berakhiran /exec)<input type="text" id="cu" style="width:100%" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(CURL)}"></label>
+ <div class="mut" style="font-size:12px;margin:6px 0">URL yang dipakai browser ini: <b>…${esc(tailOf(CURL))}</b> (sumber: ${esc(CSRC||'belum ada')})${CFGURL?`<br>URL di config.json (dipakai semua staff): <b>…${esc(tailOf(CFGURL))}</b>`:''}${CFGURL&&CURL&&CFGURL!==CURL?'<br><span class="wr">⚠ URL browser ini berbeda dari config.json. Klik “Terapkan ke Semua Staff” agar staff ikut memakai URL ini.</span>':''}</div>
+ <div id="cm" class="mut" style="font-size:12px;margin:8px 0;min-height:18px"></div>
+ <div class="row"><button id="ct">Tes Koneksi</button><button class="pri" id="ca">Terapkan ke Semua Staff</button><span class="sp"></span><button id="cx">Tutup</button></div>
+ <details style="margin-top:14px"><summary>⚙ Penerapan otomatis ke GitHub (opsional)</summary><div class="mut" style="font-size:12px;margin:8px 0">Tanpa token, tombol “Terapkan” mengunduh file <b>config.json</b> yang tinggal diunggah ke GitHub (Add file → Upload files → Commit changes). Dengan token, dashboard mengirimnya sendiri.<br>Membuat token: GitHub → foto profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Repository access: <i>Only select repositories</i> → pilih repository dashboard. Permissions → Repository permissions → <b>Contents: Read and write</b>. Pilih masa berlaku, Generate, lalu tempel di bawah. Token hanya tersimpan di browser ini, jangan dibagikan.</div><label class="lgl">Token GitHub<input type="password" id="cg" style="width:100%" value="${esc(tok())}" placeholder="github_pat_..."></label><div class="row"><button id="cgs">Simpan Token</button><button class="dan" id="cgd">Hapus Token</button><button id="cdl">Unduh config.json</button></div></details></div>`;
+ document.body.appendChild(m);const g=s=>m.querySelector(s),ms=(t,k)=>{g('#cm').textContent=t;g('#cm').className=k||'mut'},nice=e=>e.message==='Failed to fetch'?'Tidak bisa terhubung. Periksa internet, URL, dan akses "Anyone".':e.message;
  m.onclick=e=>{if(e.target===m)m.remove()};g('#cx').onclick=()=>m.remove();
- g('#ct').onclick=async()=>{const u=g('#cu').value.trim();if(!ok(u)){ms('URL harus berawalan https://script.google.com/ dan berakhiran /exec','wr');return}ms('⏳ Menguji koneksi…');
-  try{const j=await api({aksi:'names'},u);ms('✓ Terhubung. Akun staff: '+(j.staff||[]).length+', admin: '+(j.admin||[]).length,'ok')}catch(e){ms('⚠ '+(e.message==='Failed to fetch'?'Tidak bisa terhubung. Periksa internet, URL, dan akses "Anyone".':e.message),'wr')}};
- g('#cs').onclick=()=>{const u=g('#cu').value.trim();if(!ok(u)){ms('URL harus berawalan https://script.google.com/ dan berakhiran /exec','wr');return}try{localStorage.setItem('dgm_conn',JSON.stringify({url:u}))}catch(e){}m.remove();if(!USER)initLogin();else setSync('Koneksi tersimpan.')};
- g('#cd').onclick=()=>{try{localStorage.removeItem('dgm_conn')}catch(e){}m.remove();if(!USER)initLogin()}}
+ const check=async()=>{const u=g('#cu').value.trim();if(!URLOK(u)){ms('URL harus berawalan https://script.google.com/ dan berakhiran /exec','wr');return null}ms('⏳ Menguji koneksi…');
+  try{const j=await api({aksi:'names'},u);ms('✓ Terhubung. Apps Script '+(j.versi||'versi lama ⚠ (belum di-deploy New version)')+' • akun staff: '+(j.staff||[]).length+', admin: '+(j.admin||[]).length,j.versi?'ok':'wr');return{u,j}}catch(e){ms('⚠ '+nice(e),'wr');return null}};
+ g('#ct').onclick=check;
+ g('#cdl').onclick=()=>{const u=g('#cu').value.trim();if(!URLOK(u)){ms('Isi URL yang valid dulu.','wr');return}dlConfig(u);ms('File config.json diunduh. Unggah ke GitHub agar dipakai semua staff.','ok')};
+ g('#cgs').onclick=()=>{try{localStorage.setItem('dgm_gh',g('#cg').value.trim())}catch(e){}ms('✓ Token disimpan di browser ini.','ok')};
+ g('#cgd').onclick=()=>{try{localStorage.removeItem('dgm_gh')}catch(e){}g('#cg').value='';ms('Token dihapus.','ok')};
+ g('#ca').onclick=async()=>{const r=await check();if(!r)return;const{u,j}=r;
+  try{localStorage.setItem('dgm_pending',JSON.stringify({url:u,ts:Date.now()}))}catch(e){}CURL=u;CSRC='baru diterapkan, menunggu GitHub';
+  const t=(g('#cg').value||tok()).trim();
+  if(t){try{localStorage.setItem('dgm_gh',t)}catch(e){}ms('⏳ Mengirim ke GitHub…');
+   try{await ghPut(u,t);ms('✓ Tersimpan di GitHub. Staff memakai URL baru dalam ±1–2 menit (setelah GitHub Pages memperbarui). Browser ini sudah memakai URL baru.','ok')}catch(e){ms('⚠ '+nice(e)+' — URL tetap dipakai di browser ini. Gunakan “Unduh config.json” lalu unggah manual ke GitHub.','wr');return}}
+  else{dlConfig(u);ms('✓ URL valid. Karena token GitHub belum diisi, file config.json sudah diunduh: unggah ke GitHub (Add file → Upload files → Commit changes) agar dipakai semua staff. Browser ini sudah memakai URL baru.','ok')}
+  if(USER)syncNow();else{m.remove();initLogin()}}}
 
 /* ---------- komponen lama (dipertahankan) ---------- */
 const tbl=(title,keys,A,SUB)=>{let h=`<div class="card"><h2>${title}</h2><div class="tw"><table><tr><th>Kategori</th><th class="n">Qty</th><th class="n">Value</th></tr>`,T={q:0,v:0};
@@ -772,7 +804,7 @@ function render(){
  let ph;try{ph=pane(tab)}catch(e){console.error(e);ph=`<div class="card wr">⚠ Tab ini gagal ditampilkan: ${esc(e.message)}<br><span class="mut">Klik ▶ Run lalu coba lagi. Bila masih gagal, kirim tulisan error ini ke pembuat dashboard.</span></div>`}
  main.innerHTML=tabsH()+`<div>${ph}</div>`;bindTabs();try{bindPane(tab)}catch(e){console.error(e)}scrollTo(0,sy)}
 
-boot();
+loadConfig().then(boot);
 }
 
 </script>
