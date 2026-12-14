@@ -98,7 +98,7 @@ html{-webkit-text-size-adjust:100%}
 </style>
 </head>
 <body>
-<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 8-Des-2026 · koneksi v6</span></div></div></div>
+<div id="login" class="lg" hidden><div class="card lgc"><h1 style="font-size:22px;margin:0 0 2px">Dashboard Penjualan</h1><div class="mut" style="margin-bottom:14px">Digimap Ciputat Raya Street</div><div id="lgb"></div><div class="row" style="margin-top:14px"><button id="lth" style="font-size:12px">🌙 Mode Gelap</button><span class="sp"></span><span class="mut" style="font-size:11px">Versi 12-Des-2026 · koneksi v6</span></div></div></div>
 <div class="wrap" id="app" hidden>
 <header>
  <h1>Dashboard Penjualan<small>Digimap Ciputat Raya Street</small></h1>
@@ -125,13 +125,6 @@ const ACC_KEYS=['Power Bank','Adapter','Cable','Microsoft','Case iPhone','Case i
 const LOB_KEYS=['iPhone','iPad','Mac','Apple Watch','AirPods'];
 
 /* ================= EKSTRAK & KLASIFIKASI ================= */
-function extract(rows){
- const items=[],miss={n:0,v:0};let grand=null;
- for(const r of rows){if(!r)continue;const a=r[0];
-  if(typeof a==='string'&&a.startsWith('Grand Total')){grand={q:+r[1],v:+r[3]};continue}
-  if(a==='Total For')continue;
-  if(typeof r[4]==='string'&&/^\d{2}-\d{2}-\d{4}$/.test(r[4])&&typeof r[5]==='string')items.push({b:a,g:r[2],c:r[3],d:r[4],a:r[5],q:+r[6]||0,v:+r[8]||0});else if(typeof r[8]==='number'&&r[8]!==0){miss.n++;miss.v+=r[8]}}
- return{items,grand,miss}}
 function classify(i){
  const code=i.a.split(' / ')[0].toUpperCase(),D=i.a.split(' / ').slice(1).join(' / ').toUpperCase(),cat=String(i.c||'').toUpperCase();
  if(i.g==='SUPPORTING')return{s:'skip'};
@@ -251,6 +244,34 @@ function buildStock(items){
  return{L,all,skip}}
 
 
+/* ================= BACA LAPORAN PENJUALAN + DIAGNOSA ================= */
+function normDate(v){if(typeof v!=='string')return null;const s=v.trim();let m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(s);
+ if(m)return m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0')+'-'+m[3];m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?m[3]+'-'+m[2]+'-'+m[1]:null}
+function extract(rows){
+ const items=[],miss={n:0,v:0,rows:[]};let grand=null,grandRow=0,lastD=null;
+ for(let ri=0;ri<rows.length;ri++){const r=rows[ri];if(!r)continue;const a=r[0];
+  if(typeof a==='string'&&a.startsWith('Grand Total')){grand={q:+r[1],v:+r[3]};grandRow=ri+1;continue}
+  if(typeof a==='string'&&/^\s*(total|sub ?total)/i.test(a))continue;
+  const d=normDate(r[4]),ar=r[5],hasA=ar!=null&&String(ar).trim()!=='',hasV=typeof r[8]==='number'&&r[8]!==0;
+  if(d&&hasA){lastD=d;items.push({b:a,g:r[2],c:r[3],d,a:String(ar),q:+r[6]||0,v:+r[8]||0,n:ri+1})}
+  else if(hasV&&hasA&&lastD){items.push({b:a,g:r[2],c:r[3],d:lastD,a:String(ar),q:+r[6]||0,v:+r[8]||0,n:ri+1,fix:'tanggal tidak terbaca ('+(r[4]==null?'kosong':String(r[4]))+'), memakai tanggal baris sebelumnya '+lastD})}
+  else if(hasV&&d&&!hasA){items.push({b:a,g:r[2],c:r[3],d,a:'(tanpa nama artikel)',q:+r[6]||0,v:+r[8]||0,n:ri+1,fix:'nama artikel kosong'})}
+  else if(hasV){miss.n++;miss.v+=r[8];if(miss.rows.length<12)miss.rows.push({n:ri+1,cells:r.slice(0,10).map(x=>x==null?'':String(x)),why:(!d?'tanggal tidak dikenali ('+(r[4]==null?'kosong':String(r[4]))+')':'')+(!d&&!hasA?' dan ':'')+(!hasA?'artikel kosong':'')})}}
+ return{items,grand,grandRow,miss}}
+function diagSales(x){
+ const sum=a=>a.reduce((t,i)=>t+i.v,0),read=sum(x.items),file=x.grand?x.grand.v:null,diff=file==null?null:read-file;
+ const aft=x.grandRow?x.items.filter(i=>i.n>x.grandRow):[],fx=x.items.filter(i=>i.fix),cnt={};
+ x.items.forEach(i=>{const k=i.d+'|'+i.a+'|'+i.q+'|'+i.v;(cnt[k]=cnt[k]||[]).push(i)});
+ const dups=Object.values(cnt).filter(a=>a.length>1),dupExtra=dups.reduce((t,a)=>t+a[0].v*(a.length-1),0);
+ let hint;
+ if(file==null)hint='File tidak punya baris Grand Total, jadi tidak ada pembanding.';
+ else if(Math.abs(diff)<1)hint='Total cocok dengan Grand Total file.';
+ else if(aft.length&&Math.abs(diff-sum(aft))<1)hint=`Selisih sama persis dengan jumlah ${aft.length} baris yang berada di bawah baris Grand Total (baris ${aft[0].n}–${aft[aft.length-1].n}). Itu baris tambahan setelah laporan dibuat, bukan kesalahan baca.`;
+ else if(x.miss.n&&Math.abs(read+x.miss.v-file)<1)hint='Total file = baris terbaca + baris tidak terbaca. Lengkapi tanggal atau nama artikel pada baris yang tercantum di bawah agar ikut terbaca.';
+ else if(dups.length&&Math.abs(diff-dupExtra)<1)hint='Selisih sama persis dengan jumlah baris ganda (baris identik yang muncul lebih dari sekali). Hapus salinan ganda di Google Sheet bila memang tidak seharusnya ada.';
+ else if(aft.length&&x.miss.n&&Math.abs(diff-sum(aft)+x.miss.v)<1)hint=`Selisih = baris di bawah Grand Total (+${aft.length} baris) dikurangi baris tidak terbaca (${x.miss.n} baris). Bila baris di bawah Grand Total dikeluarkan dan baris tidak terbaca dilengkapi, total akan cocok.`;
+ else hint='Selisih belum bisa dijelaskan otomatis. Periksa rincian dan daftar di bawah: baris tidak terbaca, baris di bawah Grand Total, dan baris ganda.';
+ return{read,file,diff,after:aft,afterV:sum(aft),fixed:fx,fixedV:sum(fx),dups,dupExtra,miss:x.miss,hint}}
 /* ================= PERIODE, PENCAPAIAN, SCHEDULE ================= */
 const PT={d:'Harian',w:'Mingguan',m:'Bulanan'};
 const MET=[['amt','Amount','Rp'],['acc','Aksesoris','Rp'],['iPhone','iPhone','u'],['iPad','iPad','u'],['Mac','MacBook','u'],['Apple Watch','Apple Watch','u'],['AirPods','AirPods','u'],['vasv','VAS Value','Rp'],['vas','VAS Qty','u']];
@@ -349,8 +370,8 @@ function layoutCard(D,p,c,sel){
 if(typeof document!=='undefined'){
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let tab='ring',USER=null,CRED=null,NAMES=null,LOADED=false,LOADERR='';
-let SET={target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},TGW={},TRW={},SHW={},LW=null,CHW=null,RZW={};
-let SCRVER='',SHEETS=[],S2RAW=false;
+let SET={target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null,koreksi:[]},TGW={},TRW={},SHW={},LW=null,CHW=null,RZW={};
+let SCRVER='',SHEETS=[],S2RAW=false,DIAG={},KRW=[],KINFO={n:0,v:0,sv:0,sv2:0,lines:[]},KFOUND=null;
 let S=null,S2=null,D=null,ST=null,SK=null,WS=[null,null],SCHRAW=null,DWc=null;
 let fm='',fq='',kf=false,open=new Set(),allOpen=false,ws=+(localStorage.getItem('dgm_ws')||6),wsel=null,q='',wmode='auto',exc=null,mtr=localStorage.getItem('dgm_staff_m')||'v',fk='',kf3=false;
 let pt='m',pk=null,pn='',hotM='all',hotL='all',hotV='model',schF='all',schN='',schMonth=null;
@@ -427,23 +448,24 @@ async function boot(){let c=null;try{c=JSON.parse(sessionStorage.getItem('dgm_se
  if(c&&BASE()){try{await api({aksi:'login',nama:c.nama,sandi:c.sandi,peran:c.role});enter(c);return}catch(e){}}initLogin()}
 function enter(c){USER={role:c.role,name:c.nama};CRED={nama:c.nama,sandi:c.sandi};LOADED=false;LOADERR='';
  $('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=(USER.role==='admin'?'🛡 Admin · ':'👤 Staff · ')+USER.name;$('#cfgbtn').hidden=USER.role!=='admin';tab='ring';render();syncNow()}
-function logout(){try{sessionStorage.removeItem('dgm_sess');localStorage.removeItem('dgm_sess')}catch(e){}CRED=null;S=S2=ST=SK=SCHRAW=null;WS=[null,null];SCRVER='';SHEETS=[];S2RAW=false;setSync('');initLogin()}
+function logout(){try{sessionStorage.removeItem('dgm_sess');localStorage.removeItem('dgm_sess')}catch(e){}CRED=null;S=S2=ST=SK=SCHRAW=null;DIAG={};WS=[null,null];SCRVER='';SHEETS=[];S2RAW=false;setSync('');initLogin()}
 $('#outbtn').onclick=logout;
 
 /* ---------- sync ---------- */
 async function syncNow(){
  if(!CRED)return;const rb=$('#runbtn');rb.disabled=true;setSync('⏳ Sedang sync dengan Google Sheet…');
  try{const j=await api({aksi:'data',nama:CRED.nama,sandi:CRED.sandi}),d=j.data||{},rep=[],now=Date.now();SCRVER=j.versi||'';SHEETS=j.semuaTab||j.tabDitemukan||[];S2RAW=!!(d.sales2&&d.sales2.length);
-  SET=Object.assign({target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null},j.settings||{});CHW=null;RZW=JSON.parse(JSON.stringify(SET.reason||{}));
+  SET=Object.assign({target:{},shift:{},links:null,training:{},champion:null,reason:{},jadwal:null,koreksi:[]},j.settings||{});KRW=JSON.parse(JSON.stringify(SET.koreksi||[]));CHW=null;RZW=JSON.parse(JSON.stringify(SET.reason||{}));
   TGW=JSON.parse(JSON.stringify(SET.target||{}));TRW=JSON.parse(JSON.stringify(SET.training||{}));SHW=Object.assign({},DEFSHIFT,SET.shift||{});LW=null;
   const sm=(a,k)=>a.reduce((t,i)=>t+i[k],0),ck=(g,v,info,fmt)=>{fmt=fmt||rp;if(g==null||isNaN(g))return'';if(Math.abs(g-v)<1)return' ✓';const d=` (total di file ${fmt(g)}, terbaca ${fmt(v)}, selisih ${fmt(Math.abs(g-v))})`;return info?' ℹ'+d+' — wajar bila baris sudah difilter':' ⚠ total tidak cocok'+d+' — wajar bila ada baris yang dihapus/difilter di tab ini'};
-  const mg=(tabs,ex,key,gf,info)=>{const items=[],seen=new Set(),ok=[];for(const t of tabs||[]){const x=ex(toRows(t.rows)),ds=new Set();for(const i of x.items)if(!seen.has(i.d)){items.push(i);ds.add(i.d)}ds.forEach(v=>seen.add(v));ok.push(t.tab+ck(gf(x.grand),sm(x.items,key),info)+(x.miss&&x.miss.n?` (${x.miss.n} baris bernilai tidak terbaca)`:''))}return{items,ok}};
-  const a=mg(d.sales,extract,'v',g=>g&&g.v);S=a.items.length?{items:a.items}:null;rep.push('Penjualan '+(S?S.items.length+' baris':'kosong'));
-  const b=mg(d.staff,extractStaff,'v',g=>g);ST=b.items.length?{items:b.items}:null;rep.push('Staff '+(ST?ST.items.length+' baris':'kosong'));
-  const s2=mg(d.sales2,extract,'v',g=>g&&g.v,true);S2=s2.items.length?{items:s2.items}:null;rep.push('Penjualan 2 '+(S2?S2.items.length+' baris':'kosong'));
+  const mg=(tabs,ex,key,gf,info,dk)=>{const items=[],seen=new Set(),ok=[];for(const t of tabs||[]){const x=ex(toRows(t.rows)),ds=new Set();for(const i of x.items)if(!seen.has(i.d)){items.push(i);ds.add(i.d)}ds.forEach(v=>seen.add(v));if(dk)(DIAG[dk]=DIAG[dk]||[]).push({tab:t.tab,x});ok.push(t.tab+ck(gf(x.grand),sm(x.items,key),info)+(x.miss&&x.miss.n?` (${x.miss.n} baris bernilai tidak terbaca)`:''))}return{items,ok}};
+  DIAG={};const a=mg(d.sales,extract,'v',g=>g&&g.v,false,'sales');S=a.items.length?{items:a.items,raw:a.items}:null;rep.push('Penjualan '+(S?S.items.length+' baris':'kosong'));
+  const b=mg(d.staff,extractStaff,'v',g=>g);ST=b.items.length?{items:b.items,raw:b.items}:null;rep.push('Staff '+(ST?ST.items.length+' baris':'kosong'));
+  const s2=mg(d.sales2,extract,'v',g=>g&&g.v,true,'sales2');S2=s2.items.length?{items:s2.items,raw:s2.items}:null;rep.push('Penjualan 2 '+(S2?S2.items.length+' baris':'kosong'));
   const sk=d.stock&&d.stock[0]?extractStock(toRows(d.stock[0].rows)):null;SK=sk&&sk.items.length?{items:sk.items,hd:sk.hd,grand:sk.grand}:null;rep.push('Stock '+(SK?SK.items.length+' baris'+ck(SK.grand,sm(SK.items,'q'),false,n=>n+' unit'):'kosong'));
   WS=[null,null];[['week1',0],['week2',1]].forEach(([k,i])=>{const t=d[k]&&d[k][0];if(!t)return;const x=extract(toRows(t.rows));if(!x.items.length)return;const mn=Math.min(...x.items.map(z=>pdt(z.d)));WS[i]={name:t.tab,items:x.items,grand:x.grand,no:Math.ceil(new Date(mn).getUTCDate()/7)};rep.push(t.tab)});
   SCHRAW=d.schedule&&d.schedule[0]?toRows(d.schedule[0].rows):null;rep.push('Schedule '+(SCHRAW?'✓':'kosong'));
+  applyKoreksi();
   const ck2=[...a.ok,...b.ok,...s2.ok].filter(x=>/⚠/.test(x));
   LOADED=true;LOADERR='';wsel=null;render();
   const msg='✓ Sync berhasil '+new Date(now).toLocaleString('id-ID')+' • '+rep.join(' • ')+(ck2.length?' • ⚠ '+ck2.join(', '):'')+' • Apps Script '+(SCRVER||'VERSI LAMA ⚠ (deploy New version)');setSync(msg,(ck2.length||!SCRVER)?'':'ok')
@@ -608,12 +630,29 @@ function bindStock(){const e=$('#sq3');if(e){e.oninput=ev=>{fk=ev.target.value;k
 const noData=n=>`<div class="card mut">Data <b>${n}</b> belum tersedia. Pastikan tab-nya di Google Sheet sudah terisi, lalu klik ▶ Run.</div>`;
 
 /* ---------- Ringkasan & Week to Week ---------- */
+
+function diagCard(){
+ const L=[['sales','Penjualan'],['sales2','Penjualan 2']].flatMap(([k])=>(DIAG[k]||[]).map(t=>({tab:t.tab,d:diagSales(t.x)})));
+ if(!L.length)return'';const bad=L.some(z=>z.d.file!=null&&Math.abs(z.d.diff)>=1);
+ const cell=(a)=>a.map(x=>esc(x)).join(' | ');
+ return `<details class="card" ${bad?'open':''}><summary style="cursor:pointer;font-weight:700;color:var(--ac)">🔎 Pemeriksaan Data Penjualan (admin)${bad?' — ada selisih total':' — semua total cocok'}</summary>
+ <div class="mut" style="font-size:12px;margin:8px 0">Cara dashboard membaca: setiap baris yang punya <b>tanggal</b> (kolom E), <b>nama artikel</b> (kolom F), <b>qty</b> (kolom G) dan <b>value</b> (kolom I) dihitung sebagai satu penjualan. Baris <b>Grand Total</b> dipakai hanya sebagai pembanding. Nomor baris di bawah sama dengan nomor baris di Google Sheet.</div>
+ ${L.map(({tab,d})=>`<h3 style="margin-top:12px">Tab ${esc(tab)}</h3><div class="tw"><table><tr><th>Total di file (Grand Total)</th><th class="n">Total terbaca</th><th class="n">Selisih</th><th class="n">Baris terbaca</th><th class="n">Baris tidak terbaca</th></tr><tr><td class="n">${d.file==null?'–':rp(d.file)}</td><td class="n">${rp(d.read)}</td><td class="n ${d.diff!=null&&Math.abs(d.diff)>=1?'tdn':''}">${d.diff==null?'–':(d.diff>0?'+':'')+rp(d.diff)}</td><td class="n">${(DIAG.sales||[]).concat(DIAG.sales2||[]).find(z=>z.tab===tab).x.items.length}</td><td class="n">${d.miss.n} (${rp(d.miss.v)})</td></tr></table></div>
+ <div style="margin:8px 0"><b>Kesimpulan:</b> ${esc(d.hint)}</div>
+ ${(KINFO.sv&&d.file!=null&&L.filter(z=>z.tab===tab||true).length)?`<div class="mut" style="font-size:12px">Koreksi exchange aktif −${rp(KINFO.sv)} → terbaca sesudah koreksi ${rp(d.read-KINFO.sv)}, selisih terhadap Grand Total ${((d.read-KINFO.sv-d.file)>0?'+':'')+rp(d.read-KINFO.sv-d.file)}</div>`:''}
+ ${d.diff!=null&&Math.abs(d.diff)>=1?`<div class="tw"><table><tr><th>Rincian selisih</th><th class="n">Nilai</th></tr><tr><td>Selisih total (terbaca − file)</td><td class="n">${(d.diff>0?'+':'')+rp(d.diff)}</td></tr><tr><td>Baris di bawah Grand Total (${d.after.length} baris)</td><td class="n">${rp(d.afterV)}</td></tr><tr><td>Sisa selisih bila baris itu dikeluarkan</td><td class="n">${(d.diff-d.afterV>0?'+':'')+rp(d.diff-d.afterV)}</td></tr><tr><td>Baris tidak terbaca (${d.miss.n} baris)</td><td class="n">${rp(d.miss.v)}</td></tr><tr><td>Salinan ekstra dari baris identik</td><td class="n">${rp(d.dupExtra)}</td></tr></table></div>`:''}
+ ${d.after.length?`<div class="mut" style="font-size:12px"><b>${d.after.length} baris berada di bawah Grand Total</b> (nilai ${rp(d.afterV)}): baris ${d.after.slice(0,8).map(i=>i.n).join(', ')}${d.after.length>8?', …':''}</div>`:''}
+ ${d.fixed.length?`<div class="mut" style="font-size:12px;margin-top:6px"><b>${d.fixed.length} baris dilengkapi otomatis</b> (nilai ${rp(d.fixedV)}):<br>${d.fixed.slice(0,8).map(i=>`baris ${i.n}: ${esc(i.a.slice(0,40))} — ${esc(i.fix)}`).join('<br>')}</div>`:''}
+ ${d.miss.rows.length?`<div class="tw" style="margin-top:8px"><table><tr><th>Baris di Sheet</th><th>Alasan tidak terbaca</th><th>Isi sel (kolom A–J)</th></tr>${d.miss.rows.map(r=>`<tr><td>${r.n}</td><td>${esc(r.why)}</td><td style="white-space:normal;font-size:12px">${cell(r.cells)}</td></tr>`).join('')}</table></div>`:''}
+ ${d.dups.length?`<div class="mut" style="font-size:12px;margin-top:8px"><b>${d.dups.length} kelompok baris identik</b> (tanggal, artikel, qty, value sama) — bisa wajar bila ada 2 penjualan sama pada hari itu. Contoh: ${d.dups.slice(0,5).map(a=>`baris ${a.map(i=>i.n).join(' & ')} (${esc(a[0].d)}, ${esc(a[0].a.slice(0,28))}, ${rp(a[0].v)})`).join('; ')}</div>`:''}`).join('')}</details>`}
+
 function ringPane(){
  if(!D)return noData('Penjualan');
  const{A,SUB,T,W}=D,days=new Set(S.items.map(i=>i.d)).size;
  let h=`<div class="kpis"><div class="kpi"><span>Total Qty Terjual</span><b>${T.q}</b></div><div class="kpi"><span>Total Value</span><b>${rp(T.v)}</b></div><div class="kpi"><span>Periode data</span><b>${days} hari</b></div><div class="kpi"><span>Jumlah Week</span><b>${W.length}</b></div></div>`;
  h+=tbl('Device LOB',D.SEC[0][1],A,SUB)+tbl('VAS',D.SEC[1][1],A,SUB)+tbl('Aksesoris',D.SEC[2][1],A,SUB);
  h+=wkParts(DWc).h;
+ if(USER.role==='admin')h+=diagCard();
  return h+`<div class="card"><h2>Rincian Produk yang Terjual</h2><input type="search" id="sq" placeholder="Cari produk / kategori…" style="width:100%;max-width:360px;margin-bottom:10px" value="${esc(q)}"><div class="tw"><table><thead><tr><th>Kategori</th><th>Artikel / Produk</th><th class="n">Qty</th><th class="n">Value</th></tr></thead><tbody id="pb"></tbody></table></div></div>`}
 const skDate=()=>{const t=SK&&SK.hd&&SK.hd.title&&SK.hd.title.match(/(\d{2})-(\d{2})-(\d{4})/);return t?t[0]:'terakhir'};
 let STKC=null;
@@ -769,6 +808,40 @@ function bindSch(){
  const js=$('#jsave');if(js)js.onclick=async()=>{const m=$('#jm'),v={d:$('#jd').value,w:+$('#jw').value};m.textContent='⏳ Menyimpan…';m.className='mut';try{await apiSave('jadwal',v);SET.jadwal=v;setSync('✓ Koreksi hari jadwal tersimpan.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}};
  const jr=$('#jreset');if(jr)jr.onclick=async()=>{const m=$('#jm');m.textContent='⏳ Menyimpan…';try{await apiSave('jadwal',null);SET.jadwal=null;setSync('✓ Penentuan hari kembali otomatis.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}}}
 
+
+/* ---------- Koreksi Exchange / Reject (per invoice) ---------- */
+function applyKoreksi(){
+ const ks=(SET.koreksi||[]).map(k=>String(k.inv||'').trim()).filter(Boolean),set=new Set(ks);
+ KINFO={n:0,v:0,sv:0,sv2:0,lines:[]};[S,S2,ST].forEach(o=>{if(o&&o.raw)o.items=o.raw});
+ if(!ST||!set.size)return;
+ const lines=ST.raw.filter(i=>set.has(String(i.b).trim()));KINFO.lines=lines;KINFO.n=ks.length;KINFO.v=lines.reduce((t,i)=>t+i.v,0);
+ ST.items=ST.raw.filter(i=>!set.has(String(i.b).trim()));
+ const sub=o=>{if(!o||!o.raw)return 0;const arr=o.raw.slice();let tot=0;
+  for(const L of lines){const code=String(L.c||'').trim(),q=L.p>0&&L.v/L.p>=1.5?Math.round(L.v/L.p):1,cd=x=>x&&x.d===L.d&&x.a.split(' / ')[0].trim()===code;
+   let k=arr.findIndex(x=>cd(x)&&Math.abs(x.v-L.v)<1);if(k<0)k=arr.findIndex(x=>cd(x)&&x.v>L.v-1);if(k<0)continue;
+   const x=arr[k];tot+=L.v;if(x.v-L.v<1||x.q-q<=0)arr[k]=null;else arr[k]=Object.assign({},x,{v:x.v-L.v,q:x.q-q})}
+  o.items=arr.filter(Boolean);return tot};
+ KINFO.sv=sub(S);KINFO.sv2=sub(S2)}
+const korNote=()=>(KINFO.n&&KINFO.lines.length)?`<div class="card" style="border-color:var(--ac)"><span class="mut">ℹ️ Angka sudah dikurangi <b>koreksi exchange/reject</b>: ${KINFO.n} invoice, ${rp(KINFO.v)}.${USER.role==='admin'?' Kelola di tab 🧾 Koreksi Exchange.':''}</span></div>`:'';
+const invLines=n=>ST.raw.filter(i=>String(i.b).trim()===String(n).trim());
+function krPane(){
+ if(!ST)return noData('Staff');
+ const sS=ST.raw.reduce((t,i)=>t+i.v,0),pS=S?S.raw.reduce((t,i)=>t+i.v,0):null,gr=(DIAG.sales||[]).map(z=>z.x.grand&&z.x.grand.v).filter(v=>v!=null),G=gr.length?gr.reduce((t,v)=>t+v,0):null;
+ const sA=sS-KINFO.v,pA=pS==null?null:pS-KINFO.sv,df=pA==null?null:sA-pA,dg=(pA==null||G==null)?null:pA-G,ok=x=>x!=null&&Math.abs(x)<1;
+ const sg=x=>x==null?'–':(x>0?'+':'')+rp(x);
+ let h=`<div class="card"><h2>🧾 Koreksi Exchange / Reject (per Invoice)</h2><div class="mut" style="font-size:12px;margin-bottom:10px">Gunakan bila ada unit yang di-reject lalu di-exchange: transaksi awal masih tercatat di laporan, sehingga total menjadi lebih besar. Masukkan <b>nomor invoice transaksi awal</b> (boleh lebih dari satu, pisahkan dengan koma). Dashboard membaca semua baris invoice itu lalu mengurangkannya dari data <b>staff</b> dan <b>penjualan</b>.</div><div class="row"><label>No Invoice <input type="text" id="kinv" placeholder="contoh: 100001573" style="min-width:220px"></label><label>Catatan <input type="text" id="knote" placeholder="contoh: exchange iPhone reject" style="min-width:240px"></label><button class="pri" id="kfind">🔍 Cari Invoice</button></div><div id="kprev" style="margin-top:10px"></div></div>`;
+ h+=`<div class="card"><h2>Koreksi Aktif</h2>`+(KRW.length?`<div class="tw"><table><tr><th>Invoice</th><th>Tanggal</th><th>Staff</th><th class="n">Baris</th><th class="n">Nominal</th><th>Catatan</th><th></th></tr>${KRW.map((k,i)=>{const L=invLines(k.inv),v=L.reduce((t,x)=>t+x.v,0);return `<tr><td>${esc(k.inv)}</td><td>${L.length?esc([...new Set(L.map(x=>x.d))].join(', ')):'–'}</td><td>${L.length?esc([...new Set(L.map(x=>x.n))].join(', ')):'<span class="wr">tidak ditemukan di data staff saat ini</span>'}</td><td class="n">${L.length}</td><td class="n">${rp(v)}</td><td>${esc(k.note||'')}</td><td><button class="dan kdel" data-i="${i}">Hapus</button></td></tr>`}).join('')}</table></div>`:'<div class="mut">Belum ada koreksi.</div>')+`<div id="krm" class="mut" style="margin-top:8px"></div></div>`;
+ h+=`<div class="card"><h2>Cek Kesamaan Total</h2><div class="tw"><table><tr><th></th><th class="n">Sebelum koreksi</th><th class="n">Koreksi</th><th class="n">Sesudah koreksi</th></tr><tr><td>Total penjualan (baris terbaca)</td><td class="n">${pS==null?'–':rp(pS)}</td><td class="n">${pS==null?'–':'−'+rp(KINFO.sv)}</td><td class="n"><b>${pA==null?'–':rp(pA)}</b></td></tr><tr><td>Total staff</td><td class="n">${rp(sS)}</td><td class="n">−${rp(KINFO.v)}</td><td class="n"><b>${rp(sA)}</b></td></tr><tr><td>Grand Total penjualan di file</td><td class="n" colspan="2"></td><td class="n">${G==null?'–':rp(G)}</td></tr></table></div><div style="margin-top:8px">Selisih staff − penjualan: <b class="${ok(df)?'ok':'wr'}">${sg(df)} ${ok(df)?'✓ sama':''}</b> &nbsp;•&nbsp; Selisih penjualan − Grand Total file: <b class="${ok(dg)?'ok':'wr'}">${sg(dg)} ${ok(dg)?'✓ sama':''}</b></div></div>`;
+ return h}
+function bindKr(){
+ const find=()=>{const toks=($('#kinv').value||'').split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean),pv=$('#kprev');if(!toks.length){pv.innerHTML='<span class="wr">Isi nomor invoice dulu.</span>';return}
+  KFOUND=toks.map(t=>({inv:t,L:invLines(t),dup:KRW.some(k=>String(k.inv).trim()===t)}));
+  pv.innerHTML=KFOUND.map(f=>f.L.length?`<div style="margin-bottom:10px"><b>Invoice ${esc(f.inv)}</b>${f.dup?' <span class="b fl">sudah ada di koreksi</span>':''}<div class="tw"><table><tr><th>Tanggal</th><th>Staff</th><th>Artikel</th><th class="n">Nominal</th></tr>${f.L.map(x=>`<tr><td>${esc(x.d)}</td><td>${esc(x.n)}</td><td>${esc((x.c?x.c+' / ':'')+x.a)}</td><td class="n">${rp(x.v)}</td></tr>`).join('')}</table></div><div>${f.L.map(x=>rp(x.v)).join(' + ')} = <b>${rp(f.L.reduce((t,x)=>t+x.v,0))}</b></div></div>`:`<div class="wr" style="margin-bottom:8px">Invoice ${esc(f.inv)} tidak ditemukan di data staff.</div>`).join('')+(KFOUND.some(f=>f.L.length&&!f.dup)?'<div class="row"><span class="sp"></span><button class="pri" id="kadd">➕ Kurangkan &amp; Simpan</button></div>':'');
+  const ad=$('#kadd');if(ad)ad.onclick=async()=>{const note=($('#knote').value||'').trim();KFOUND.filter(f=>f.L.length&&!f.dup).forEach(f=>KRW.push({inv:f.inv,note,ts:Date.now()}));await saveKor($('#krm')||pv)}};
+ $('#kfind').onclick=find;$('#kinv').onkeydown=e=>{if(e.key==='Enter')find()};
+ $$('.kdel').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus koreksi invoice ini? Angka akan kembali seperti data asli.'))return;KRW.splice(+b.dataset.i,1);await saveKor($('#krm'))})}
+async function saveKor(el){try{await apiSave('koreksi',KRW);SET.koreksi=JSON.parse(JSON.stringify(KRW));applyKoreksi();setSync('✓ Koreksi exchange tersimpan. Angka sudah diperbarui.','ok');render()}catch(e){KRW=JSON.parse(JSON.stringify(SET.koreksi||[]));const m=/Kunci tidak valid/.test(e.message)?'Apps Script belum versi terbaru (v6). Tempel kode terbaru, lalu Deploy → Manage deployments → pensil → New version.':e.message;if(el){el.textContent='⚠ '+m;el.className='wr'}}}
+
 /* ---------- Activity Store ---------- */
 const DEFLINKS=[
  {name:'Open Studio',url:'https://forms.gle/KxWcLXytpqkJJNDc9'},
@@ -791,17 +864,17 @@ function bindAct(){if(USER.role!=='admin')return;
   try{await apiSave('links',L);SET.links=L;LW=JSON.parse(JSON.stringify(L));setSync('✓ Link tersimpan ('+L.length+' activity). Baris tanpa nama atau link https dilewati.','ok');render()}catch(e){m.textContent='⚠ '+e.message;m.className='wr'}}}
 
 /* ---------- kerangka tab ---------- */
-const TAB_DEF=[['ring','📊 Ringkasan','PENJUALAN'],['pen','📈 Pencapaian','PENJUALAN'],['st','👥 Penjualan per Staff','PENJUALAN'],['hot','🔥 Terlaris & Kurang Laku','PENJUALAN'],['sk','📦 Stock On Hand','OPERASIONAL'],['sch','🗓 Schedule','OPERASIONAL'],['act','⚡ Activity Store','OPERASIONAL'],['wk','📑 Week to Week (Format Tabel)','ADMIN',1],['tg','🎯 Setting Target','ADMIN',1]];
+const TAB_DEF=[['ring','📊 Ringkasan','PENJUALAN'],['pen','📈 Pencapaian','PENJUALAN'],['st','👥 Penjualan per Staff','PENJUALAN'],['hot','🔥 Terlaris & Kurang Laku','PENJUALAN'],['sk','📦 Stock On Hand','OPERASIONAL'],['sch','🗓 Schedule','OPERASIONAL'],['act','⚡ Activity Store','OPERASIONAL'],['wk','📑 Week to Week (Format Tabel)','ADMIN',1],['tg','🎯 Setting Target','ADMIN',1],['kr','🧾 Koreksi Exchange','ADMIN',1]];
 const tabsH=()=>{let g='',h='';for(const t of TAB_DEF){if(t[3]&&USER.role!=='admin')continue;if(t[2]!==g){g=t[2];h+=`<span class="tgl">${g}</span>`}h+=`<button data-t="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`}return `<div class="tabs">${h}</div>`};
 const bindTabs=()=>$$('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,$('.tabs').offsetTop-8)});
-const pane=t=>({ring:ringPane,pen:penPane,st:staffPane,hot:hotPane,sk:stockPane,sch:schPane,act:actPane,wk:wkPane,tg:tgPane}[t]||ringPane)();
-function bindPane(t){bindWk();const f={st:()=>{bindStaff();bindAch()},pen:bindAch,sk:bindStock,sch:bindSch,act:bindAct,hot:bindHot,tg:bindTg,wk:bindNotes,ring:()=>{const e=$('#sq');if(e){e.oninput=ev=>{q=ev.target.value;prod()};prod()}}}[t];if(f)f()}
+const pane=t=>({ring:ringPane,pen:penPane,st:staffPane,hot:hotPane,sk:stockPane,sch:schPane,act:actPane,wk:wkPane,tg:tgPane,kr:krPane}[t]||ringPane)();
+function bindPane(t){bindWk();const f={st:()=>{bindStaff();bindAch()},pen:bindAch,sk:bindStock,sch:bindSch,act:bindAct,hot:bindHot,tg:bindTg,wk:bindNotes,kr:bindKr,ring:()=>{const e=$('#sq');if(e){e.oninput=ev=>{q=ev.target.value;prod()};prod()}}}[t];if(f)f()}
 function render(){
  if(!USER)return;const sy=scrollY,main=$('#main');
- if(['wk','tg'].includes(tab)&&USER.role!=='admin')tab='ring';
+ if(['wk','tg','kr'].includes(tab)&&USER.role!=='admin')tab='ring';
  if(!LOADED){main.innerHTML=tabsH()+(LOADERR?`<div class="card wr">⚠ Gagal memuat data: ${esc(LOADERR)}<br><button class="pri" id="rty" style="margin-top:8px">Coba Lagi</button></div>`:'<div class="card mut">⏳ Memuat data dari Google Sheet…</div>');bindTabs();const r=$('#rty');if(r)r.onclick=syncNow;return}
  D=S?build(S.items,ws):null;DWc=tab==='wk'?(S2?build(S2.items,ws):null):D;
- let ph;try{ph=pane(tab)}catch(e){console.error(e);ph=`<div class="card wr">⚠ Tab ini gagal ditampilkan: ${esc(e.message)}<br><span class="mut">Klik ▶ Run lalu coba lagi. Bila masih gagal, kirim tulisan error ini ke pembuat dashboard.</span></div>`}
+ let ph;try{ph=pane(tab);if(['ring','pen','st'].includes(tab))ph=korNote()+ph}catch(e){console.error(e);ph=`<div class="card wr">⚠ Tab ini gagal ditampilkan: ${esc(e.message)}<br><span class="mut">Klik ▶ Run lalu coba lagi. Bila masih gagal, kirim tulisan error ini ke pembuat dashboard.</span></div>`}
  main.innerHTML=tabsH()+`<div>${ph}</div>`;bindTabs();try{bindPane(tab)}catch(e){console.error(e)}scrollTo(0,sy)}
 
 loadConfig().then(boot);
